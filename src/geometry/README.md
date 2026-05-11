@@ -1405,5 +1405,3 @@ Bounds              check nhanh bằng rectangle.
 PolygonShape        shape tự do chính xác hơn bounds.
 OrganicShapeFactory tạo shape tự nhiên cho lake/forest/terrain.
 ```
-
-Nếu hiểu rõ package này, các phần sau như `Entity`, `Lake`, `World`, `InteractionSystem`, renderer và collision sẽ dễ thiết kế hơn nhiều.
