@@ -1,0 +1,12 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Chạy Game Eco Simulation",
+            "request": "launch",
+            "mainClass": "core.FXGameLoop",
+            "vmArgs": "--module-path D:\\Apps\\openjfx-21.0.11_windows-x64_bin-sdk\\javafx-sdk-21.0.11\\lib --add-modules javafx.controls,javafx.graphics"
+        }
+    ]
+}

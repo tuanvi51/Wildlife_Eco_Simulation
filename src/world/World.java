@@ -1,170 +1,187 @@
 package world;
 
 import java.util.List;
-import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import geometry.Vector2;
+import entities.Entity; 
 import entities.animals.Animal;
 import entities.animals.Carnivore;
 import entities.animals.Herbivore;
+import entities.animals.DeadAnimal;
 import entities.plants.Plant;
 import environment.Lake;
+import environment.Rock;
+import environment.TerrainZone;
+import simulation.SpatialHashGrid;
+import config.GameConfig;
 
 public class World {
-	private int width;
-	private int height;
+    private final int width;
+    private final int height;
 
-	private List<Animal> animals;
-	private List<Herbivore> herbivores;
-	private List<Carnivore> carnivores;
-	private List<Plant> plants;
-	private List<Lake> lakes;
-	
-	public World(int width, int height) {
-	    if (width <= 0) throw new IllegalArgumentException("Width must be positive");
-	    if (height <= 0) throw new IllegalArgumentException("Height must be positive");
+    // [FIXED] Sử dụng CopyOnWriteArrayList để chống Crash văng game khi UI tương tác (Click chuột)
+    private final List<Animal> animals;
+    private final List<Plant> plants;
+    private final List<Lake> lakes;
+    private final List<Rock> rocks;
+    private final List<TerrainZone> terrainZones;
+    private final List<Vector2> treePositions;
+    private final List<DeadAnimal> corpses;
+    
+    private final SpatialHashGrid spatialGrid;
+    private static final double MAX_VISION_RADIUS = GameConfig.PREDATOR_VISION_RANGE;
 
-	    this.width = width;
-	    this.height = height;
+    public World(int width, int height) {
+        if (width <= 0) throw new IllegalArgumentException("Width must be positive");
+        if (height <= 0) throw new IllegalArgumentException("Height must be positive");
 
-	    this.animals = new ArrayList<Animal>();
-	    this.herbivores = new ArrayList<Herbivore>();
-	    this.carnivores = new ArrayList<Carnivore>();
-	    this.plants = new ArrayList<Plant>();
-	    this.lakes = new ArrayList<Lake>();
-	}
-	
-	public int getWidth() {
-		return width;
-	}
-	
-	public int getHeight() {
-		return height;
-	}
-	
-	public List<Animal> getAnimals() {
-		return Collections.unmodifiableList(animals);
-	}
-	
-	public List<Carnivore> getCarnivores() {
-		return Collections.unmodifiableList(carnivores);
-	}
-	
-	public List<Herbivore> getHerbivores() {
-		return Collections.unmodifiableList(herbivores);
-	}
-	
-	public List<Plant> getPlants() {
-		return Collections.unmodifiableList(plants);
-	}
-	
-	public List<Lake> getLakes() {
-		return Collections.unmodifiableList(lakes);
-	}
-	
-	public void update(double deltaTime) 
-	{
-		if (deltaTime <= 0) return;
+        this.width = width;
+        this.height = height;
 
-	    for (Animal animal : animals) {
-	        animal.update(deltaTime);
-	    }
+        // Khởi tạo Thread-safe lists
+        this.animals = new CopyOnWriteArrayList<>();
+        this.plants = new CopyOnWriteArrayList<>();
+        this.lakes = new CopyOnWriteArrayList<>();
+        this.rocks = new CopyOnWriteArrayList<>();
+        this.terrainZones = new CopyOnWriteArrayList<>();
+        this.treePositions = new CopyOnWriteArrayList<>();
+        this.corpses = new CopyOnWriteArrayList<>();
+        
+        this.spatialGrid = new SpatialHashGrid(width, height, GameConfig.SPATIAL_GRID_CELL_SIZE);
+    }
+    
+    public int getWidth() { return width; }
+    public int getHeight() { return height; }
+    public List<Animal> getAnimals() { return Collections.unmodifiableList(animals); }
+    public List<Plant> getPlants() { return Collections.unmodifiableList(plants); }
+    public List<Lake> getLakes() { return Collections.unmodifiableList(lakes); }
+    public List<Rock> getRocks() { return Collections.unmodifiableList(rocks); }
+    public List<TerrainZone> getTerrainZones() { return Collections.unmodifiableList(terrainZones); }
+    public List<Vector2> getTreePositions() { return Collections.unmodifiableList(treePositions); }
+    public List<DeadAnimal> getCorpses() { return Collections.unmodifiableList(corpses); }
 
-	    for (Plant plant : plants) {
-	        plant.update(deltaTime);
-	    }
-	}
-	
-	public Lake findNearestLake(Vector2 position) {
-		if (position == null) return null;
-	    Lake nearest = null;
-	    double nearestDistance = Double.MAX_VALUE;
-	
-	    for (Lake lake : lakes) {
-	    	double distance = position.distanceTo(lake.getPosition());
-	        if (distance < nearestDistance) {
-	            nearestDistance = distance;
-	            nearest = lake;
-	        }
-	    }
-	
-	    return nearest;
-	}
-	
-	public Plant findNearestPlant(Vector2 position) {
-		if (position == null) return null;
-	    Plant nearest = null;
-	    double nearestDistance = Double.MAX_VALUE;
-	
-	    for (Plant plant : plants) {
-	    	if (!plant.isAlive()) continue;
-	    	double distance = position.distanceTo(plant.getPosition());
-	        if (distance < nearestDistance) {
-	            nearestDistance = distance;
-	            nearest = plant;
-	        }
-	    }
-	
-	    return nearest;
-	}
-	
-	public Herbivore findNearestPrey(Vector2 position) {
-		if (position == null) return null;
-	    Herbivore nearest = null;
-	    double nearestDistance = Double.MAX_VALUE;
-	
-	    for (Herbivore herbivore : herbivores) {
-	    	if (!herbivore.isAlive()) continue;
-	    	double distance = position.distanceTo(herbivore.getPosition());
-	        if (distance < nearestDistance) {
-	            nearestDistance = distance;
-	            nearest = herbivore;
-	        }
-	    }
-	
-	    return nearest;
-	}
+    public void update(double deltaTime) {
+        if (deltaTime <= 0) return;
 
-	public Carnivore findNearestPredator(Vector2 position) {
-		if (position == null) return null;
-	    Carnivore nearest = null;
-	    double nearestDistance = Double.MAX_VALUE;
-	
-	    for (Carnivore carnivore : carnivores) {
-	    	if (!carnivore.isAlive()) continue;
-	    	double distance = position.distanceTo(carnivore.getPosition());
-	        if (distance < nearestDistance) {
-	            nearestDistance = distance;
-	            nearest = carnivore;
-	        }
-	    }
-	
-	    return nearest;
-	}
-	
-	public void addAnimal(Animal animal) {
-	    if (animal == null) return;
+        // Cập nhật thực thể (Truyền world vào hàm update chuẩn)
+        for (Animal animal : animals) { animal.update(deltaTime, this); }
+        for (Plant plant : plants) { plant.update(deltaTime, this); }
+        for (DeadAnimal corpse : corpses) { corpse.update(deltaTime, this); }
 
-	    animals.add(animal);
+        // Sinh ra xác chết khi động vật tắt thở
+        for (Animal animal : animals) {
+            if (!animal.isAlive()) {
+                // Kiểm tra xem xác chết đã được tạo chưa để tránh tạo đúp
+                if (getCorpseOf(animal) == null) {
+                    corpses.add(new DeadAnimal(
+                        animal.getId() + "_corpse", 
+                        animal.getPosition(), 
+                        animal.getSize(), 
+                        animal.getMaxHealth()
+                    ));
+                }
+            }
+        }
 
-	    if (animal instanceof Herbivore) {
-	        herbivores.add((Herbivore) animal);
-	    }
+        // Dọn rác
+        animals.removeIf(animal -> !animal.isAlive());
+        plants.removeIf(plant -> !plant.isAlive());
+        corpses.removeIf(corpse -> !corpse.isAlive());
 
-	    if (animal instanceof Carnivore) {
-	        carnivores.add((Carnivore) animal);
-	    }
-	}
-	
-	public void addPlant(Plant plant) {
-		if (plant == null) return;
-		plants.add(plant);
-	}
-	
-	public void addLake(Lake lake) {
-		if (lake == null) return;
-		lakes.add(lake);
-	}
-	
+        // Incremental update spatial grid 
+        spatialGrid.update(animals);
+    }
+    
+    public Optional<Herbivore> findNearestPrey(Vector2 position) {
+        if (position == null) return Optional.empty();
+        List<Entity> nearby = spatialGrid.queryRadius(position, MAX_VISION_RADIUS);
+        Herbivore nearest = null;
+        double nearestDistance = Double.MAX_VALUE;
+        for (Entity entity : nearby) {
+            if (entity instanceof Herbivore && entity.isAlive()) {
+                double distance = position.distanceTo(entity.getPosition());
+                if (distance < nearestDistance) { nearestDistance = distance; nearest = (Herbivore) entity; }
+            }
+        }
+        return Optional.ofNullable(nearest);
+    }
+
+    public Optional<Carnivore> findNearestPredator(Vector2 position) {
+        if (position == null) return Optional.empty();
+        List<Entity> nearby = spatialGrid.queryRadius(position, MAX_VISION_RADIUS);
+        Carnivore nearest = null;
+        double nearestDistance = Double.MAX_VALUE;
+        for (Entity entity : nearby) {
+            if (entity instanceof Carnivore && entity.isAlive()) {
+                double distance = position.distanceTo(entity.getPosition());
+                if (distance < nearestDistance) { nearestDistance = distance; nearest = (Carnivore) entity; }
+            }
+        }
+        return Optional.ofNullable(nearest);
+    }
+    
+    public Optional<DeadAnimal> findNearestCorpse(Vector2 position) {
+        if (position == null) return Optional.empty();
+        DeadAnimal nearest = null;
+        double nearestDistance = Double.MAX_VALUE;
+        for (DeadAnimal corpse : corpses) {
+            if (!corpse.isEdible()) continue;
+            double distance = position.distanceTo(corpse.getPosition());
+            if (distance < nearestDistance) { nearestDistance = distance; nearest = corpse; }
+        }
+        return Optional.ofNullable(nearest);
+    }
+    
+    public DeadAnimal getCorpseOf(Entity entity) {
+        if (entity == null) return null;
+        String targetId = entity.getId() + "_corpse";
+        for (DeadAnimal corpse : corpses) {
+            if (corpse.getId().equals(targetId)) return corpse;
+        }
+        return null;
+    }
+
+    public Optional<Lake> findNearestLake(Vector2 position) {
+        if (position == null) return Optional.empty();
+        Lake nearest = null;
+        double nearestDistance = Double.MAX_VALUE;
+        for (Lake lake : lakes) {
+            double distance = position.distanceTo(lake.getPosition());
+            if (distance < nearestDistance) { nearestDistance = distance; nearest = lake; }
+        }
+        return Optional.ofNullable(nearest);
+    }
+    
+    public Optional<Plant> findNearestPlant(Vector2 position) {
+        if (position == null) return Optional.empty();
+        Plant nearest = null;
+        double nearestDistance = Double.MAX_VALUE;
+        for (Plant plant : plants) {
+            if (!plant.isAlive()) continue;
+            double distance = position.distanceTo(plant.getPosition());
+            if (distance < nearestDistance) { nearestDistance = distance; nearest = plant; }
+        }
+        return Optional.ofNullable(nearest);
+    }
+    
+    public void addAnimal(Animal animal) { if (animal != null) animals.add(animal); }
+    public void addPlant(Plant plant) { if (plant != null) plants.add(plant); }
+    public void addLake(Lake lake) { if (lake != null) lakes.add(lake); }
+    public void addObstacle(Rock rock) { if (rock != null) rocks.add(rock); }
+    public void addTerrainZone(TerrainZone zone) { if (zone != null) terrainZones.add(zone); }
+    public void addTreePosition(Vector2 position) { if (position != null) treePositions.add(position); }
+
+    public double getTerrainModifierAt(Vector2 position) {
+        if (position == null) return 1.0;
+        double modifier = 1.0;
+        for (TerrainZone zone : terrainZones) {
+            if (zone.contains(position)) {
+                modifier = Math.min(modifier, zone.getSpeedModifier());
+            }
+        }
+        return modifier;
+    }
 }

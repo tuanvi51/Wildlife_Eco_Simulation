@@ -1,0 +1,165 @@
+package ai.behavior;
+
+import entities.animals.Animal;
+import entities.animals.Carnivore;
+import entities.animals.Herbivore;
+import entities.animals.DeadAnimal;
+import entities.plants.Plant;
+import environment.Lake;
+import world.World;
+import config.GameConfig;
+import java.util.Optional;
+
+public class UtilityAI {
+
+    public enum Action { SLEEP, DRINK, EAT, FLEE_DANGER, CHASE_FOOD, SEEK_FOOD, SEEK_WATER, WANDER }
+
+    public static class UtilityScore {
+        public Action bestAction;
+        public double score;
+        public UtilityScore(Action action, double score) { this.bestAction = action; this.score = score; }
+    }
+
+    public static UtilityScore evaluateActions(Animal animal, World world, String lockedChain) {
+        if (animal == null || world == null) return new UtilityScore(Action.WANDER, 0);
+
+        double sleepScore     = calculateSleepScore(animal, lockedChain);
+        double drinkScore     = calculateDrinkScore(animal, world, lockedChain);
+        double eatScore       = calculateEatScore(animal, world, lockedChain);
+        double fleeScore      = calculateFleeScore(animal, world, lockedChain); 
+        double chaseScore     = calculateChaseScore(animal, world, lockedChain);
+        double seekFoodScore  = calculateSeekFoodScore(animal, world, lockedChain);
+        double seekWaterScore = calculateSeekWaterScore(animal, world, lockedChain);
+
+        double lockBonus = 2000.0; 
+
+        if ("FOOD_CHAIN".equals(lockedChain)) {
+            if (eatScore > 0) eatScore += lockBonus;
+            if (chaseScore > 0) chaseScore += lockBonus;
+            if (seekFoodScore > 0) seekFoodScore += lockBonus;
+        } else if ("WATER_CHAIN".equals(lockedChain)) {
+            if (drinkScore > 0) drinkScore += lockBonus;
+            if (seekWaterScore > 0) seekWaterScore += lockBonus;
+        } else if ("REST_CHAIN".equals(lockedChain)) {
+            if (sleepScore > 0) sleepScore += lockBonus;
+        }
+
+        Action bestAction = Action.WANDER;
+        double highestScore = 0;
+
+        if (fleeScore > highestScore)      { highestScore = fleeScore;      bestAction = Action.FLEE_DANGER; }
+        if (chaseScore > highestScore)     { highestScore = chaseScore;     bestAction = Action.CHASE_FOOD; }
+        if (eatScore > highestScore)       { highestScore = eatScore;       bestAction = Action.EAT; }
+        if (drinkScore > highestScore)     { highestScore = drinkScore;     bestAction = Action.DRINK; }
+        if (sleepScore > highestScore)     { highestScore = sleepScore;     bestAction = Action.SLEEP; }
+        if (seekWaterScore > highestScore) { highestScore = seekWaterScore; bestAction = Action.SEEK_WATER; }
+        if (seekFoodScore > highestScore)  { highestScore = seekFoodScore;  bestAction = Action.SEEK_FOOD; }
+
+        return new UtilityScore(bestAction, highestScore);
+    }
+
+    private static double calculateFleeScore(Animal animal, World world, String lockedChain) {
+        if (animal.isPredator() || animal.isFearless()) return 0; 
+        
+        Optional<Carnivore> predatorOpt = world.findNearestPredator(animal.getPosition());
+        if (predatorOpt.isPresent()) {
+            double distance = animal.getPosition().distanceTo(predatorOpt.get().getPosition());
+            boolean isFleeing = "FLEE_CHAIN".equals(lockedChain);
+            double dangerThreshold = isFleeing ? (animal.getVisionRange() * 0.9) : (animal.getVisionRange() * 0.5);
+            if (distance <= dangerThreshold) return 5000.0; 
+        }
+        return 0;
+    }
+
+    private static double calculateSleepScore(Animal animal, String lockedChain) {
+        if (animal.getEnergy() <= 0 || animal.getStamina() <= 0) return 1000; 
+        boolean isResting = "REST_CHAIN".equals(lockedChain);
+        if (isResting) {
+            if (animal.getEnergy() < animal.getMaxEnergy() * 0.95 || animal.getStamina() < 95.0) return 800; 
+            return 0; 
+        }
+        double energyRatio = 1.0 - (animal.getEnergy() / animal.getMaxEnergy());
+        return (energyRatio > 0.7) ? energyRatio * 50 : 0;
+    }
+
+    private static double calculateDrinkScore(Animal animal, World world, String lockedChain) {
+        double thirstRatio = animal.getThirst() / animal.getMaxThirst();
+        boolean isDrinking = "WATER_CHAIN".equals(lockedChain);
+        
+        if (thirstRatio <= 0.05) return 0; 
+        if (!isDrinking && thirstRatio < GameConfig.THIRST_ALERT_LEVEL) return 0;
+        
+        Optional<Lake> lakeOpt = world.findNearestLake(animal.getPosition());
+        if (lakeOpt.isPresent() && lakeOpt.get().canDrinkFrom(animal.getPosition(), 5.0)) return thirstRatio * 100;
+        return 0;
+    }
+
+    private static double calculateEatScore(Animal animal, World world, String lockedChain) {
+        double hungerRatio = animal.getHunger() / animal.getMaxHunger();
+        boolean isEating = "FOOD_CHAIN".equals(lockedChain);
+        
+        if (hungerRatio <= 0.05) return 0; 
+        if (!isEating && hungerRatio < GameConfig.HUNGER_ALERT_LEVEL) return 0; 
+        
+        if (!animal.isPredator() && animal instanceof Herbivore) {
+            Optional<Plant> plantOpt = world.findNearestPlant(animal.getPosition());
+            if (plantOpt.isPresent()) {
+                Plant plant = plantOpt.get();
+                double distance = animal.getPosition().distanceTo(plant.getPosition());
+                
+                // [FIXED] Đồng bộ điểm ĂN với điểm va chạm ở State
+                double eatThreshold = animal.getInteractDistance() + plant.getSize() * 0.5;
+                if (distance <= eatThreshold && ((Herbivore)animal).canEatPlant(plant)) {
+                    return hungerRatio * 100;
+                }
+            }
+        } else if (animal.isPredator()) {
+            Optional<DeadAnimal> corpseOpt = world.findNearestCorpse(animal.getPosition());
+            if (corpseOpt.isPresent()) {
+                DeadAnimal corpse = corpseOpt.get();
+                double distance = animal.getPosition().distanceTo(corpse.getPosition());
+                double eatThreshold = animal.getInteractDistance() + corpse.getSize() * 0.5;
+                if (distance <= eatThreshold) {
+                    return hungerRatio * 100;
+                }
+            }
+        }
+        return 0; 
+    }
+
+    private static double calculateChaseScore(Animal animal, World world, String lockedChain) {
+        if (!animal.isPredator()) return 0;
+        double hungerRatio = animal.getHunger() / animal.getMaxHunger();
+        boolean isEating = "FOOD_CHAIN".equals(lockedChain);
+        
+        if (hungerRatio <= 0.05) return 0;
+        if (!isEating && hungerRatio < GameConfig.HUNGER_ALERT_LEVEL) return 0;
+        
+        Optional<Herbivore> preyOpt = world.findNearestPrey(animal.getPosition());
+        if (preyOpt.isPresent()) {
+            double distance = animal.getPosition().distanceTo(preyOpt.get().getPosition());
+            if (distance <= animal.getVisionRange()) return hungerRatio * 80;
+        }
+        return 0;
+    }
+
+    private static double calculateSeekFoodScore(Animal animal, World world, String lockedChain) {
+        double hungerRatio = animal.getHunger() / animal.getMaxHunger();
+        boolean isEating = "FOOD_CHAIN".equals(lockedChain);
+        
+        if (hungerRatio <= 0.05) return 0;
+        if (!isEating && hungerRatio < GameConfig.HUNGER_ALERT_LEVEL) return 0;
+        
+        return hungerRatio * 40;
+    }
+
+    private static double calculateSeekWaterScore(Animal animal, World world, String lockedChain) {
+        double thirstRatio = animal.getThirst() / animal.getMaxThirst();
+        boolean isSeekingWater = "WATER_CHAIN".equals(lockedChain);
+        
+        if (thirstRatio <= 0.05) return 0;
+        if (!isSeekingWater && thirstRatio < GameConfig.THIRST_ALERT_LEVEL) return 0;
+        
+        return thirstRatio * 40;
+    }
+}

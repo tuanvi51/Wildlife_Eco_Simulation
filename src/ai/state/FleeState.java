@@ -1,0 +1,54 @@
+package ai.state;
+
+import entities.animals.Animal;
+import entities.animals.AnimalState;
+import entities.animals.Herbivore;
+import entities.Entity;
+import world.World;
+
+public class FleeState implements State {
+    private final Entity predator;
+
+    public FleeState(Entity predator) {
+        this.predator = predator;
+    }
+
+    @Override
+    public void enter(Animal animal) {
+        if (animal != null) {
+            animal.setAnimationState(AnimalState.FLEEING);
+        }
+    }
+
+    @Override
+    public void execute(Animal animal, World world, double deltaTime) {
+        if (animal == null || predator == null) return;
+
+        // [FIXED] Giảm vùng cắt đuôi: Chạy thoát ra khỏi 80% tầm nhìn là chúng cảm thấy an toàn
+        // (Thay vì phải chạy xa tới 1.5 lần tầm nhìn như lúc trước)
+        if (!predator.isAlive() || animal.getPosition().distanceTo(predator.getPosition()) > animal.getVisionRange() * 0.8) {
+            animal.changeState(new WanderState());
+            return;
+        }
+
+        if (animal instanceof Herbivore) {
+            ((Herbivore) animal).fleeFrom(predator.getPosition(), world, deltaTime);
+        } else {
+            animal.fleeFrom(predator.getPosition(), deltaTime); 
+        }
+        
+        // Mức tụt thể lực khi hoảng loạn
+        animal.decreaseStamina(16.0 * deltaTime);
+
+        // Hết thể lực -> Bị Sói tóm
+        if (animal.getStamina() <= 0) {
+            animal.changeState(new RestState()); 
+        }
+    }
+
+    @Override
+    public void exit(Animal animal) {}
+
+    @Override
+    public String getName() { return "FLEEING"; }
+}

@@ -1,156 +1,214 @@
 package entities.animals;
 
+import ai.strategy.SurvivalStrategy;
+import ai.state.State;
+import ai.state.WanderState;
+import ai.state.DeadState;
 import entities.Entity;
 import geometry.Vector2;
-
+import world.World;
+import config.GameConfig;
+import util.GameLogger;
 import java.util.Random;
 
 public abstract class Animal extends Entity {
-	protected double hunger;
-	protected double thirst;
-	protected double energy;
-	protected double speed;
+    protected double hunger, thirst, energy, speed;
+    protected double maxStamina = 100.0, stamina = maxStamina;
+    protected double visionRange = GameConfig.DEFAULT_VISION_RANGE;
+    protected double attackRange = GameConfig.DEFAULT_ATTACK_RANGE;
+    protected double attackSpeed = 1.5, damage = 20.0;
 
-	protected double maxHunger;
-	protected double maxThirst;
-	protected double maxEnergy;
+    protected SurvivalStrategy strategy;
+    protected State currentState;
+    protected AnimalState state; 
 
-	protected AnimalState state;
-	protected Vector2 wanderDirection;
-	protected double wanderTimer;
-	protected Random random;
+    protected double maxHunger, maxThirst, maxEnergy;
+    protected Vector2 wanderDirection;
+    protected double wanderTimer;
+    protected Random random;
 
-	protected Animal(String id, String name, Vector2 position, double size, double maxHealth, double maxHunger, double maxThirst, double maxEnergy, double speed) {
-		super(id, name, position, size, maxHealth);
+    // ==========================================
+    // HỆ THỐNG TRAITS (ĐẶC ĐIỂM SINH HỌC)
+    // ==========================================
+    protected boolean isFearless = false; // Bật cờ này cho Voi, Tê giác, Hổ...
+    
+    // Tự động nhận diện thú ăn thịt mà không cần instanceof lặp lại
+    public boolean isPredator() { return this instanceof Carnivore; }
+    public boolean isFearless() { return isFearless; }
+    public void setFearless(boolean fearless) { this.isFearless = fearless; }
+    // ==========================================
 
-		if (maxHunger <= 0) throw new IllegalArgumentException("Max hunger must be positive");
-		if (maxThirst <= 0) throw new IllegalArgumentException("Max thirst must be positive");
-		if (maxEnergy <= 0) throw new IllegalArgumentException("Max energy must be positive");
-		if (speed <= 0)     throw new IllegalArgumentException("Speed must be positive");
+    protected Animal(String id, String name, Vector2 position, double size, double maxHealth, 
+                     double maxHunger, double maxThirst, double maxEnergy, double speed) {
+        super(id, name, position, size, maxHealth);
+        this.maxHunger = maxHunger; 
+        this.maxThirst = maxThirst; 
+        this.maxEnergy = maxEnergy;
+        
+        this.random = new Random();
+        this.hunger = this.random.nextDouble() * (maxHunger * 0.4); 
+        this.thirst = this.random.nextDouble() * (maxThirst * 0.4); 
+        this.energy = maxEnergy - this.random.nextDouble() * (maxEnergy * 0.2);
+        this.health = maxHealth - (this.random.nextDouble() * 2.0); 
 
-		this.maxHunger = maxHunger;
-		this.maxThirst = maxThirst;
-		this.maxEnergy = maxEnergy;
+        this.speed = speed;
+        this.state = AnimalState.IDLE;
+        this.wanderDirection = new Vector2(0, 0);
+        this.wanderTimer = 0;
+        this.changeState(new WanderState());
+    }
 
-		this.hunger = 0;
-		this.thirst = 0;
-		this.energy = maxEnergy;
-		this.speed = speed;
-		this.state = AnimalState.IDLE;
-		this.wanderDirection = new Vector2(0, 0);
-		this.wanderTimer = 0;
-		this.random = new Random();
-	}
+    public double getFleeThreshold() { return GameConfig.FLEE_THRESHOLD; }
+    public double getInteractDistance() { return GameConfig.EATING_INTERACTION_DISTANCE; }
+    public double getHunger() { return hunger; }
+    public double getThirst() { return thirst; }
+    public double getEnergy() { return energy; }
+    public double getSpeed() { return speed; }
+    public AnimalState getState() { return state; }
+    public double getMaxEnergy() { return maxEnergy; }
+    public double getMaxHunger() { return maxHunger; }
+    public double getMaxThirst() { return maxThirst; }
+    public boolean needsFood() { return hunger >= maxHunger * GameConfig.HUNGER_ALERT_LEVEL; }
+    public boolean needsWater() { return thirst >= maxThirst * GameConfig.THIRST_ALERT_LEVEL; }
+    public double getVisionRange() { return visionRange; }
 
-	public double getHunger() {
-		return hunger;
-	}
+    public void eat(double amount) { if (amount > 0) hunger = Math.max(0, hunger - amount); }
+    public void drink(double amount) { if (amount > 0) thirst = Math.max(0, thirst - amount); }
+    public void rest(double amount) { if (amount > 0) energy = Math.min(maxEnergy, energy + amount); }
 
-	public double getThirst() {
-		return thirst;
-	}
+    public void setState(AnimalState state) { if (state != null) this.state = state; }
+    public void setStrategy(SurvivalStrategy strategy) { this.strategy = strategy; }
+    public State getCurrentState() { return currentState; }
+    public void takeDamage(double amount) { super.takeDamage(amount); } 
 
-	public double getEnergy() {
-		return energy;
-	}
+    public void chase(Vector2 targetPosition, double deltaTime) {
+        Vector2 direction = targetPosition.subtract(position).normalize();
+        velocity = direction.scale(speed * GameConfig.CHASE_SPEED_MULTIPLIER);
+    }
+    
+    public void fleeFrom(Vector2 dangerPosition, double deltaTime) {
+        Vector2 fleeDirection = this.getPosition().subtract(dangerPosition).normalize();
+        velocity = fleeDirection.scale(speed * GameConfig.FLEE_SPEED_MULTIPLIER);
+    }
 
-	public double getSpeed() {
-		return speed;
-	}
+    public void wander(World world, double deltaTime) {
+        if (!alive || energy <= 0 || deltaTime <= 0) return;
+        wanderTimer -= deltaTime;
+        
+        if (wanderTimer <= 0 || wanderDirection.length() == 0) {
+            double angle = random.nextDouble() * Math.PI * 2.0;
+            wanderDirection = new Vector2(Math.cos(angle), Math.sin(angle));
+            wanderTimer = 1.0 + random.nextDouble() * 2.0;
+        }
+        this.state = AnimalState.WANDERING;
+        
+        if (world != null) {
+            double terrainModifier = world.getTerrainModifierAt(position);
+            double targetSpeed = speed * GameConfig.WANDER_SPEED_MULTIPLIER * terrainModifier;
+            Vector2 virtualTarget = position.add(wanderDirection.scale(50.0));
+            Vector2 steer = ai.behavior.SteeringBehaviors.seek(this.position, virtualTarget, targetSpeed, this.velocity);
+            applySteeringForce(steer, world, targetSpeed, deltaTime);
+        } else {
+            velocity = wanderDirection.scale(speed * GameConfig.WANDER_SPEED_MULTIPLIER);
+        }
+        energy = Math.max(0, energy - deltaTime * GameConfig.ENERGY_DECAY_RATE);
+    }
 
-	public AnimalState getState() {
-		return state;
-	}
+    public void changeState(State newState) {
+        if (newState == null) return;
+        State oldState = this.currentState;
+        if (this.currentState != null) this.currentState.exit(this);
+        this.currentState = newState;
+        this.currentState.enter(this);
+        GameLogger.logStateTransition(this, oldState, newState);
+    }
 
-	public boolean needsFood() {
-		return hunger >= maxHunger * 0.7;
-	}
+    @Override
+    public void update(double deltaTime, World world) {
+        if (deltaTime <= 0 || world == null) return;
 
-	public boolean needsWater() {
-		return thirst >= maxThirst * 0.7;
-	}
+        if (!alive && !(currentState instanceof DeadState)) {
+            changeState(new DeadState());
+            return;
+        }
 
-	public void eat(double amount) {
-		if (amount <= 0) return;
+        if (alive) {
+            hunger = Math.min(maxHunger, hunger + deltaTime * GameConfig.HUNGER_DECAY_RATE);
+            thirst = Math.min(maxThirst, thirst + deltaTime * GameConfig.THIRST_DECAY_RATE);
+            energy = Math.max(0, energy - deltaTime * GameConfig.ENERGY_DECAY_RATE);
+            if (stamina < maxStamina) stamina += deltaTime * 2.0;
 
-		hunger -= amount;
-		if (hunger < 0) hunger = 0;
-	}
+            if (hunger > maxHunger * 0.95 || thirst > maxThirst * 0.95) takeDamage(deltaTime * 0.5);
+            
+            if (strategy != null) strategy.apply(this, world, deltaTime);
+            if (currentState != null) currentState.execute(this, world, deltaTime);
+            
+            if (velocity != null && velocity.length() > 0) {
+                Vector2 nextPosition = position.add(velocity.scale(deltaTime));
+                boolean isBlocked = false;
+                
+                for (environment.Lake lake : world.getLakes()) {
+                    if (lake.blocksMovement() && lake.contains(nextPosition)) { isBlocked = true; break; }
+                }
+                
+                if (!isBlocked) {
+                    for (environment.Rock rock : world.getRocks()) {
+                        if (rock.blocksMovement() && rock.contains(nextPosition)) { isBlocked = true; break; }
+                    }
+                }
+                
+                if (nextPosition.getX() < 10 || nextPosition.getX() > world.getWidth() - 10 ||
+                    nextPosition.getY() < 10 || nextPosition.getY() > world.getHeight() - 10) {
+                    isBlocked = true;
+                }
+                
+                if (!isBlocked) move(deltaTime);
+                else { this.velocity = new Vector2(0, 0); this.wanderTimer = 0; }
+            }
+        }
+    }
 
-	public void drink(double amount) {
-		if (amount <= 0) return;
+    protected void applySteeringForce(Vector2 steerForce, World world, double maxSpeed, double deltaTime) {
+        if (world != null) {
+            Vector2 avoidForce = ai.behavior.SteeringBehaviors.obstacleAvoidance(this.position, this.velocity, this.visionRange * 0.4, world);
+            if (avoidForce.length() > 0) steerForce = steerForce.add(avoidForce.scale(1.8));
+        }
+        
+        this.velocity = this.velocity.add(steerForce.scale(deltaTime * 12.0));
+        if (this.velocity.length() > maxSpeed) this.velocity = this.velocity.normalize().scale(maxSpeed);
+    }
 
-		thirst -= amount;
-		if (thirst < 0) thirst = 0;
-	}
+    public void moveToward(Vector2 target, World world, double deltaTime) {
+        if (target == null || world == null || deltaTime <= 0) return;
+        Vector2 steer = ai.behavior.SteeringBehaviors.seek(this.position, target, this.speed, this.velocity);
+        applySteeringForce(steer, world, this.speed, deltaTime);
+    }
 
-	public void rest(double amount) {
-		if (amount <= 0) return;
+    public void setAnimationState(AnimalState state) { this.setState(state); }
+    public double getAttackRange() { return attackRange; }
+    public double getAttackSpeed() { return attackSpeed; }
+    public double getStamina() { return stamina; }
+    
+    public void decreaseStamina(double amount) { this.stamina = Math.max(0, this.stamina - amount); }
+    public void recoverStamina(double amount) { this.stamina = Math.min(this.maxStamina, this.stamina + amount); }
+    public void increaseEnergy(double amount) { this.rest(amount); }
+    public void dealDamageTo(Entity target) {
+        if (target != null && target.isAlive()) target.takeDamage(this.damage);
+    }
 
-		energy += amount;
-		if (energy > maxEnergy) energy = maxEnergy;
-	}
+    // [FIXED] Tích hợp cờ Traits vào Radar
+    public boolean detectsPredator(World world) {
+        if (world == null || this.isPredator() || this.isFearless()) return false;
+        return world.findNearestPredator(this.position).isPresent();
+    }
 
-	public void moveToward(Vector2 target, double deltaTime) {
-		if (target == null || !alive || energy <= 0 || deltaTime <= 0) return;
+    public Carnivore getNearestPredator(World world) {
+        if (world == null || this.isPredator() || this.isFearless()) return null;
+        return world.findNearestPredator(this.position).orElse(null);
+    }
 
-		Vector2 direction = target.subtract(position).normalize();
-		velocity = direction.scale(speed);
-
-		move(deltaTime);
-
-		energy -= deltaTime * 2;
-		if (energy < 0) energy = 0;
-	}
-
-	public void wander(double deltaTime) {
-		if (!alive || energy <= 0 || deltaTime <= 0) return;
-
-		wanderTimer -= deltaTime;
-		if (wanderTimer <= 0 || wanderDirection.length() == 0) {
-			double angle = random.nextDouble() * Math.PI * 2.0;
-			wanderDirection = new Vector2(Math.cos(angle), Math.sin(angle));
-			wanderTimer = 1.0 + random.nextDouble() * 2.0;
-		}
-
-		state = AnimalState.WANDERING;
-		velocity = wanderDirection.scale(speed * 0.35);
-		move(deltaTime);
-
-		energy -= deltaTime * 0.4;
-		if (energy < 0) energy = 0;
-	}
-
-	@Override
-	public void update(double deltaTime) {
-		if (deltaTime <= 0) return;
-		if (!alive) {
-			state = AnimalState.DEAD;
-			return;
-		}
-
-		hunger += deltaTime * 0.5;
-		thirst += deltaTime * 0.8;
-
-		if (hunger > maxHunger)
-			hunger = maxHunger;
-		if (thirst > maxThirst)
-			thirst = maxThirst;
-
-		if (hunger >= maxHunger || thirst >= maxThirst) {
-			takeDamage(deltaTime * 3);
-			if (!alive) {
-				state = AnimalState.DEAD;
-				return;
-			}
-		}
-
-		if (needsWater()) {
-			state = AnimalState.SEARCHING_WATER;
-		} else if (needsFood()) {
-			state = AnimalState.SEARCHING_FOOD;
-		} else {
-			state = AnimalState.IDLE;
-		}
-	}
+    public boolean canDetect(Entity entity) {
+        if (entity == null) return false;
+        return this.position.distanceTo(entity.getPosition()) <= visionRange;
+    }
 }
