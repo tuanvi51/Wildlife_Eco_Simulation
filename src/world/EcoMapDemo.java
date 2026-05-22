@@ -10,6 +10,11 @@ import geometry.OrganicShapeFactory;
 import geometry.PolygonShape;
 import geometry.Vector2;
 import simulation.InteractionSystem;
+import simulation.PopulationConfig;
+import simulation.SaveLoadManager;
+import simulation.Clock;
+import simulation.PopulationConfig;
+import simulation.SaveLoadManager;  
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -34,6 +39,14 @@ import javax.swing.Timer;
 
 public class EcoMapDemo {
     public static void main(String[] args) {
+        SaveLoadManager saveLoadManager = new SaveLoadManager();
+
+        PopulationConfig config = saveLoadManager.loadConfig("savegame.json");
+        
+        Clock clock = new Clock(500);
+
+        saveLoadManager.saveConfig(config, "savegame.json");
+
         SwingUtilities.invokeLater(new Runnable() {
             @Override
             public void run() {

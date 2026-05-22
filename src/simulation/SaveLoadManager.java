@@ -21,10 +21,10 @@ public class SaveLoadManager {
             
             // Gson tự động dịch object config thành chuỗi JSON và ghi vào file
             gson.toJson(config, writer);
-            System.out.println("Đã lưu cấu hình thành công vào file: " + filePath);
+            System.out.println("Saved successfully: " + filePath);
             
         } catch (IOException e) {
-            System.out.println("Lỗi khi lưu file: " + e.getMessage());
+            System.out.println("Error saving file: " + e.getMessage());
         }
     }
 
@@ -35,11 +35,11 @@ public class SaveLoadManager {
             
             // Gson đọc chuỗi JSON từ file và đúc lại thành object PopulationConfig
             PopulationConfig loadedConfig = gson.fromJson(reader, PopulationConfig.class);
-            System.out.println("Đã tải cấu hình thành công từ file: " + filePath);
+            System.out.println("Loaded configuration successfully from file: " + filePath);
             return loadedConfig;
             
         } catch (IOException e) {
-            System.out.println("Không tìm thấy file save, hệ thống sẽ dùng cấu hình mặc định!");
+            System.out.println("File not found, using default configuration!");
             // Nếu không có file save cũ, tự động tạo một bản cấu hình mới tinh
             return new PopulationConfig(); 
         }
