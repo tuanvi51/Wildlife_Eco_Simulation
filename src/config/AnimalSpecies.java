@@ -16,11 +16,11 @@ public class AnimalSpecies {
         100,     // maxHunger
         100,     // maxThirst
         100,     // maxEnergy
-        28,      // attackRange: center distance, ~8px real bite gap vs deer
+        8,       // attackRange: bite reach from body edge, not center distance
         75.0,    // [FIXED] speed (Tăng từ 3.5 lên 75.0 pixel/giây)
         400,     // visionRange
-        0.7,     // attackCooldown seconds: ~4 hits in 2.8-3.5s
-        22       // damage: deer 80 HP dies in 4 hits
+        0.9,     // attackCooldown seconds: rabbit dies in ~1-2s, deer ~3s
+        22       // damage: rabbit 30 HP dies in 2 hits, deer 80 HP dies in 4 hits
     );
     
     public static final AnimalSpecies RABBIT = new AnimalSpecies(

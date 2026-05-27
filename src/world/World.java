@@ -102,20 +102,50 @@ public class World {
     }
 
     public Optional<Herbivore> findNearestVisiblePrey(Vector2 position, double visionRange) {
+        return findNearestVisiblePrey(position, visionRange, true);
+    }
+
+    public Optional<Herbivore> findNearestVisiblePrey(Vector2 position, double visionRange, boolean includeFearless) {
         if (position == null || visionRange <= 0) return Optional.empty();
         List<Entity> nearby = spatialGrid.queryRadius(position, visionRange);
         Herbivore nearest = null;
         double nearestDistance = Double.MAX_VALUE;
         for (Entity entity : nearby) {
             if (entity instanceof Herbivore && entity.isAlive()) {
-                double distance = position.distanceTo(entity.getPosition());
+                Herbivore prey = (Herbivore) entity;
+                if (!includeFearless && prey.isFearless()) continue;
+
+                double distance = position.distanceTo(prey.getPosition());
                 if (distance <= visionRange && distance < nearestDistance) {
                     nearestDistance = distance;
-                    nearest = (Herbivore) entity;
+                    nearest = prey;
                 }
             }
         }
         return Optional.ofNullable(nearest);
+    }
+
+    public Optional<Herbivore> findBestVisiblePreyFor(Animal hunter) {
+        if (hunter == null || hunter.getPosition() == null) return Optional.empty();
+
+        double hungerRatio = hunter.getHunger() / hunter.getMaxHunger();
+        Optional<Herbivore> saferPrey = findNearestVisiblePrey(
+            hunter.getPosition(),
+            hunter.getVisionRange(),
+            false
+        );
+
+        if (saferPrey.isPresent()) {
+            return saferPrey;
+        }
+
+        // Voi/fearless herbivore chỉ trở thành mục tiêu khi predator đói nguy hiểm
+        // và trong vision không còn rabbit/deer hay prey an toàn hơn.
+        if (hungerRatio >= 0.90) {
+            return findNearestVisiblePrey(hunter.getPosition(), hunter.getVisionRange(), true);
+        }
+
+        return Optional.empty();
     }
 
     public Optional<Carnivore> findNearestPredator(Vector2 position) {
@@ -216,17 +246,59 @@ public class World {
     
     public void addAnimal(Animal animal) {
         if (animal == null) return;
-        double clearance = animal.getSize() + 10.0;
-        if (!canPlaceOnLand(animal.getPosition(), clearance)) {
+        if (!canPlaceOnLand(animal.getPosition(), getPlacementClearance(animal))) {
             return;
         }
         animals.add(animal);
     }
-    public void addPlant(Plant plant) { if (plant != null) plants.add(plant); }
+
+    public void addPlant(Plant plant) {
+        if (plant == null) return;
+        if (!canPlaceOnLand(plant.getPosition(), getPlacementClearance(plant))) {
+            return;
+        }
+        plants.add(plant);
+    }
+
     public void addLake(Lake lake) { if (lake != null) lakes.add(lake); }
-    public void addObstacle(Rock rock) { if (rock != null) rocks.add(rock); }
+
+    public void addObstacle(Rock rock) {
+        if (rock == null) return;
+        if (!canPlaceOnLand(rock.getPosition(), getPlacementClearance(rock))) {
+            return;
+        }
+        rocks.add(rock);
+    }
     public void addTerrainZone(TerrainZone zone) { if (zone != null) terrainZones.add(zone); }
     public void addTreePosition(Vector2 position) { if (position != null) treePositions.add(position); }
+
+    private double getPlacementClearance(Entity entity) {
+        if (entity == null) return 0.0;
+
+        if (entity instanceof Animal) {
+            // Renderer vẽ animal bằng size như đường kính, nhưng ta giữ buffer lớn
+            // để spawn/move không chạm mép hồ khi zoom/render stroke.
+            return entity.getSize() * 0.5 + 18.0;
+        }
+
+        if (entity instanceof Plant) {
+            // FruitTree render tán 48x40 và thân lệch lên trên, nên cần clearance lớn hơn size.
+            if ("FruitTree".equals(entity.getName())) return 54.0;
+            return Math.max(14.0, entity.getSize() * 1.8);
+        }
+
+        return entity.getSize() + 12.0;
+    }
+
+    private double getPlacementClearance(Rock rock) {
+        if (rock == null) return 0.0;
+        return Math.max(28.0, rock.getSize() + 12.0);
+    }
+
+    public double getMovementClearance(Animal animal) {
+        if (animal == null) return 0.0;
+        return animal.getSize() * 0.5 + 8.0;
+    }
 
     public double getTerrainModifierAt(Vector2 position) {
         if (position == null) return 1.0;

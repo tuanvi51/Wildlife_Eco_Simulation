@@ -40,14 +40,20 @@ public abstract class Carnivore extends Animal {
     
     public boolean canAttack(Vector2 preyPosition) {
         if (preyPosition == null) return false;
-        return position.distanceTo(preyPosition) <= attackRange;
+        // Fallback cho code cũ chỉ có position. AttackState/ChaseState dùng edgeDistanceTo(Entity) chính xác hơn.
+        return Math.max(0.0, position.distanceTo(preyPosition) - this.getBodyRadius()) <= attackRange;
+    }
+
+    public boolean canAttack(Animal prey) {
+        if (prey == null) return false;
+        return edgeDistanceTo(prey) <= attackRange;
     }
 
     public double getChaseRange() { return chaseRange; }
 
     public void attack(Animal prey) {
         if (prey == null || !alive || !prey.isAlive()) return;
-        if (!canAttack(prey.getPosition())) return;
+        if (!canAttack(prey)) return;
         
         state = AnimalState.ATTACKING;
         prey.takeDamage(this.damage); 

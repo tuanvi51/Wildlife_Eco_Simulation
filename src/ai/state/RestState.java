@@ -2,6 +2,7 @@ package ai.state;
 
 import entities.animals.Animal;
 import entities.animals.AnimalState;
+import entities.animals.Carnivore;
 import geometry.Vector2;
 import world.World;
 
@@ -16,6 +17,15 @@ public class RestState implements State {
 
     @Override
     public void execute(Animal animal, World world, double deltaTime) {
+        if (animal == null || world == null) return;
+
+        // Đang nghỉ mà thấy predator thì phải bật dậy chạy ngay, không nằm chờ bị cắn.
+        Carnivore predator = animal.getNearestPredator(world);
+        if (predator != null) {
+            animal.changeState(new FleeState(predator));
+            return;
+        }
+
         // Hồi phục cực nhanh
         animal.rest(50.0 * deltaTime); 
         animal.recoverStamina(50.0 * deltaTime); 

@@ -28,25 +28,25 @@ public class WorldSpawner {
         world.addTerrainZone(createTerrainZone("zone-mud", TerrainType.MUD, new Vector2(720, 420), 220, 140));
 
         for (int i = 0; i < 40; i++)
-            world.addPlant(new Grass("grass-" + i, getValidLandPosition(60, 880, 60, 580, 14)));
+            world.addPlant(new Grass("grass-" + i, getValidLandPosition(60, 880, 60, 580, 18)));
 
         for (int i = 0; i < 5; i++)
-            world.addPlant(new FruitTree("tree-" + i, getValidLandPosition(100, 780, 120, 460, 52)));
+            world.addPlant(new FruitTree("tree-" + i, getValidLandPosition(100, 780, 120, 460, 62)));
 
         for (int i = 0; i < 8; i++)
-            world.addObstacle(new Rock("rock-" + i, getValidLandPosition(80, 820, 90, 520, 24), null, true));
+            world.addObstacle(new Rock("rock-" + i, getValidLandPosition(80, 820, 90, 520, 34), null, true));
 
         for (int i = 0; i < 6; i++)
-            world.addAnimal(new Rabbit("rabbit-" + i, getValidLandPosition(120, 200, 450, 150, 22)));
+            world.addAnimal(new Rabbit("rabbit-" + i, getValidLandPosition(120, 200, 450, 150, 28)));
 
         for (int i = 0; i < 4; i++)
-            world.addAnimal(new Deer("deer-" + i, getValidLandPosition(200, 150, 250, 150, 34)));
+            world.addAnimal(new Deer("deer-" + i, getValidLandPosition(200, 150, 250, 150, 38)));
 
         for (int i = 0; i < 2; i++)
-            world.addAnimal(new Wolf("wolf-" + i, getValidLandPosition(450, 150, 100, 100, 38)));
+            world.addAnimal(new Wolf("wolf-" + i, getValidLandPosition(450, 150, 100, 100, 42)));
 
         for (int i = 0; i < 2; i++)
-            world.addAnimal(new Elephant("elephant-" + i, getValidLandPosition(700, 150, 200, 150, 58)));
+            world.addAnimal(new Elephant("elephant-" + i, getValidLandPosition(700, 150, 200, 150, 62)));
     }
 
     // Hàm check bound nội bộ

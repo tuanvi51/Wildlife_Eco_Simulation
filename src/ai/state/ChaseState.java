@@ -27,8 +27,8 @@ public class ChaseState implements State {
             return;
         }
 
-        // Bắt kịp mục tiêu
-        if (animal.getPosition().distanceTo(prey.getPosition()) <= animal.getAttackRange()) {
+        // Bắt kịp mục tiêu. Dùng edge distance để attackRange là tầm cắn thật từ mép thân.
+        if (animal.edgeDistanceTo(prey) <= animal.getAttackRange()) {
             animal.changeState(new AttackState(prey));
             return;
         }

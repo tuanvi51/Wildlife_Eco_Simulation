@@ -189,7 +189,7 @@ public abstract class Animal extends Entity {
                 Vector2 nextPosition = position.add(velocity.scale(deltaTime));
                 boolean isBlocked = false;
                 
-                isBlocked = world.isPositionBlocked(nextPosition, this.size);
+                isBlocked = world.isPositionBlocked(nextPosition, world.getMovementClearance(this));
                 
                 if (!isBlocked) {
                     for (environment.Rock rock : world.getRocks()) {
@@ -254,5 +254,15 @@ public abstract class Animal extends Entity {
     public boolean canDetect(Entity entity) {
         if (entity == null) return false;
         return this.position.distanceTo(entity.getPosition()) <= visionRange;
+    }
+
+    public double getBodyRadius() {
+        return this.size * 0.5;
+    }
+
+    public double edgeDistanceTo(Entity entity) {
+        if (entity == null || entity.getPosition() == null) return Double.MAX_VALUE;
+        double otherRadius = entity.getSize() * 0.5;
+        return Math.max(0.0, this.position.distanceTo(entity.getPosition()) - this.getBodyRadius() - otherRadius);
     }
 }

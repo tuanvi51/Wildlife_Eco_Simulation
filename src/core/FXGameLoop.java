@@ -1,13 +1,9 @@
 package core;
 
-import entities.plants.Grass;
-import environment.Rock;
-import geometry.Vector2;
 import javafx.animation.AnimationTimer;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
-import javafx.scene.input.MouseButton;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import simulation.SimulationEngine;
@@ -38,27 +34,6 @@ public class FXGameLoop extends Application {
                 case Z: viewScale = (viewScale < 1.2) ? 1.2 : 0.85; break;
                 case D: renderer.toggleDebug(); break;
                 default: break; 
-            }
-        });
-
-        canvas.setOnMousePressed(e -> {
-            double targetX = Math.max(10, Math.min(world.getWidth() - 10, e.getX() / viewScale));
-            double targetY = Math.max(10, Math.min(world.getHeight() - 10, e.getY() / viewScale));
-            Vector2 clickPos = new Vector2(targetX, targetY);
-
-            if (e.getButton() == MouseButton.PRIMARY) {
-                double grassClearance = 14;
-
-                if (world.canPlaceOnLand(clickPos, grassClearance)) {
-                    world.addPlant(new Grass("grass-click-" + System.nanoTime(), clickPos));
-                }
-
-            } else if (e.getButton() == MouseButton.SECONDARY) {
-                double rockClearance = 24;
-
-                if (world.canPlaceOnLand(clickPos, rockClearance)) {
-                    world.addObstacle(new Rock("rock-click-" + System.nanoTime(), clickPos, null, true));
-                }
             }
         });
 

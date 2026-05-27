@@ -61,7 +61,7 @@ public class SearchFoodState implements State {
                 return;
             }
 
-            Optional<Herbivore> preyOpt = world.findNearestVisiblePrey(hunter.getPosition(), hunter.getVisionRange());
+            Optional<Herbivore> preyOpt = world.findBestVisiblePreyFor(hunter);
             if (preyOpt.isPresent() && preyOpt.get().isAlive()) {
                 Entity prey = preyOpt.get();
                 double distance = hunter.getPosition().distanceTo(prey.getPosition());
