@@ -38,4 +38,17 @@ public class GeometryUtils {
         // Trả về khoảng cách từ điểm P đến điểm gần nhất C trên cạnh
         return p.distanceTo(closestPoint);
     }
+    public static Vector2 closestPointOnSegment(Vector2 p, Vector2 a, Vector2 b) {
+        Vector2 ab = b.subtract(a);
+        double abLenSq = ab.dot(ab);
+
+        if (abLenSq == 0) {
+            return a;
+        }
+
+        double t = p.subtract(a).dot(ab) / abLenSq;
+        t = Math.max(0.0, Math.min(1.0, t));
+
+        return a.add(ab.scale(t));
+    }
 }

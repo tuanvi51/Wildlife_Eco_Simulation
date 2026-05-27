@@ -1,14 +1,6 @@
 {
     "java.debug.settings.onBuildFailureProceed": true,
     "java.project.referencedLibraries": [
-        "lib/**/*.jar",
-        "d:\\Apps\\openjfx-21.0.11_windows-x64_bin-sdk\\javafx-sdk-21.0.11\\lib\\javafx.base.jar",
-        "d:\\Apps\\openjfx-21.0.11_windows-x64_bin-sdk\\javafx-sdk-21.0.11\\lib\\javafx.controls.jar",
-        "d:\\Apps\\openjfx-21.0.11_windows-x64_bin-sdk\\javafx-sdk-21.0.11\\lib\\javafx.fxml.jar",
-        "d:\\Apps\\openjfx-21.0.11_windows-x64_bin-sdk\\javafx-sdk-21.0.11\\lib\\javafx.graphics.jar",
-        "d:\\Apps\\openjfx-21.0.11_windows-x64_bin-sdk\\javafx-sdk-21.0.11\\lib\\javafx.media.jar",
-        "d:\\Apps\\openjfx-21.0.11_windows-x64_bin-sdk\\javafx-sdk-21.0.11\\lib\\javafx.swing.jar",
-        "d:\\Apps\\openjfx-21.0.11_windows-x64_bin-sdk\\javafx-sdk-21.0.11\\lib\\javafx.web.jar",
-        "d:\\Apps\\openjfx-21.0.11_windows-x64_bin-sdk\\javafx-sdk-21.0.11\\lib\\javafx-swt.jar"
+        "D:\\sv_it\\kiencode\\oop\\javafx-sdk-25.0.3\\lib\\*.jar"
     ]
 }

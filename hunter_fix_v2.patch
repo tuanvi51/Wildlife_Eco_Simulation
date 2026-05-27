@@ -1,0 +1,76 @@
+--- /dev/fd/63	2026-05-27 18:25:14.448899016 +0000
++++ fixed/project/src/ai/strategy/HunterStrategy.java	2026-05-27 18:25:02.392991717 +0000
+@@ -4,9 +4,11 @@
+ import ai.state.ChaseState;
+ import ai.state.RestState;
+ import ai.state.State;
++import config.GameConfig;
+ import entities.animals.Animal;
+ import entities.animals.Herbivore;
+ import world.World;
++import java.util.Optional;
+ 
+ public class HunterStrategy extends BaseStrategy {
+ 
+@@ -14,22 +16,42 @@
+     public void apply(Animal animal, World world, double deltaTime) {
+         if (animal == null || world == null || !animal.isAlive()) return;
+ 
+-        // Sói chỉ phản công khi đã bị Herbivore đánh trước.
+-        // Không còn kiểu "đứng gần là cắn", tránh combat tự phát với Elephant/Deer/Rabbit.
+-        if (animal.getLastAttacker() instanceof Herbivore) {
+-            Herbivore threat = (Herbivore) animal.getLastAttacker();
+-            double distance = animal.getPosition().distanceTo(threat.getPosition());
++        State currentState = animal.getCurrentState();
+ 
+-            if (threat.isAlive() && distance <= animal.getVisionRange()) {
+-                State currentState = animal.getCurrentState();
++        // Nếu đang kiệt sức nghỉ thì để BaseStrategy xử lý hồi phục, không ép combat.
++        if (currentState instanceof RestState) {
++            super.apply(animal, world, deltaTime);
++            return;
++        }
+ 
+-                if (currentState instanceof RestState) {
+-                    super.apply(animal, world, deltaTime);
++        // [PREDATOR HUNTING]
++        // Sói đói thì CHỦ ĐỘNG săn Herbivore. Không cần Herbivore đánh trước.
++        double hungerRatio = animal.getHunger() / animal.getMaxHunger();
++        if (hungerRatio >= GameConfig.HUNGER_ALERT_LEVEL) {
++            Optional<Herbivore> preyOpt = world.findNearestPrey(animal.getPosition());
++            if (preyOpt.isPresent() && preyOpt.get().isAlive()) {
++                Herbivore prey = preyOpt.get();
++                double distance = animal.getPosition().distanceTo(prey.getPosition());
++
++                if (distance <= animal.getVisionRange()) {
++                    if (!(currentState instanceof ChaseState) && !(currentState instanceof AttackState)) {
++                        animal.changeState(new ChaseState(prey));
++                    }
+                     return;
+                 }
++            }
++        }
++
++        // [RETALIATION]
++        // Phần này chỉ là phản công nếu về sau có Herbivore nào thật sự gây damage cho sói.
++        // Nó KHÔNG phải điều kiện để sói đi săn.
++        if (animal.getLastAttacker() instanceof Herbivore) {
++            Herbivore attacker = (Herbivore) animal.getLastAttacker();
++            double distance = animal.getPosition().distanceTo(attacker.getPosition());
+ 
++            if (attacker.isAlive() && distance <= animal.getVisionRange()) {
+                 if (!(currentState instanceof ChaseState) && !(currentState instanceof AttackState)) {
+-                    animal.changeState(new ChaseState(threat));
++                    animal.changeState(new ChaseState(attacker));
+                 }
+                 return;
+             }
+@@ -41,5 +63,5 @@
+     }
+ 
+     @Override
+-    public String getName() { return "Defensive Hunter Strategy"; }
+-}
+\ No newline at end of file
++    public String getName() { return "Hunter Strategy"; }
++}

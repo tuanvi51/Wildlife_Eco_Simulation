@@ -148,7 +148,7 @@ public abstract class Animal extends Entity {
                 boolean isBlocked = false;
                 
                 for (environment.Lake lake : world.getLakes()) {
-                    if (lake.blocksMovement() && lake.contains(nextPosition)) { isBlocked = true; break; }
+                    boolean isBlocked = world.isPositionBlocked(nextPosition, this.size);
                 }
                 
                 if (!isBlocked) {

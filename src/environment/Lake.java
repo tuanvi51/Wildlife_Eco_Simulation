@@ -2,6 +2,7 @@ package environment;
 
 import geometry.PolygonShape;
 import geometry.Vector2;
+import geometry.GeometryUtils;
 
 public class Lake extends EnvironmentObject {
     private double waterAmount;
@@ -68,5 +69,31 @@ public class Lake extends EnvironmentObject {
         waterAmount -= actualAmount;
 
         return actualAmount;
+    }
+    
+    public Vector2 getNearestShorePoint(Vector2 from) {
+        if (from == null || shape == null || shape.getPoints().isEmpty()) {
+            return position;
+        }
+
+        Vector2 nearest = null;
+        double bestDist = Double.MAX_VALUE;
+
+        java.util.List<Vector2> points = shape.getPoints();
+
+        for (int i = 0; i < points.size(); i++) {
+            Vector2 a = points.get(i);
+            Vector2 b = points.get((i + 1) % points.size());
+
+            Vector2 candidate = GeometryUtils.closestPointOnSegment(from, a, b);
+            double dist = from.distanceTo(candidate);
+
+            if (dist < bestDist) {
+                bestDist = dist;
+                nearest = candidate;
+            }
+        }
+
+        return nearest == null ? position : nearest;
     }
 }

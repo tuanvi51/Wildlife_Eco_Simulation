@@ -14,7 +14,7 @@ public class SimulationEngine {
     public SimulationEngine(World world) {
         if (world == null) throw new IllegalArgumentException("World must not be null");
         this.world = world;
-        this.interactionSystem = new InteractionSystem(32, 8, 10);
+        this.interactionSystem = new InteractionSystem();
     }
 
     public void update(double deltaTime) {

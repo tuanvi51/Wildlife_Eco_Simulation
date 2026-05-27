@@ -2,41 +2,110 @@ package ai.state;
 
 import entities.animals.Animal;
 import entities.animals.AnimalState;
-import entities.plants.Plant;
+import entities.animals.Herbivore;
+import entities.animals.Carnivore;
 import entities.animals.DeadAnimal;
+import entities.plants.Plant;
+import geometry.Vector2;
 import world.World;
+import util.GameLogger;
 
 public class EatingState implements State {
     private Plant targetPlant;
     private DeadAnimal targetCorpse;
 
-    public EatingState(Plant plant) { this.targetPlant = plant; }
-    public EatingState(DeadAnimal corpse) { this.targetCorpse = corpse; }
+    public EatingState(Plant plant) {
+        this.targetPlant = plant;
+    }
+
+    public EatingState(DeadAnimal corpse) {
+        this.targetCorpse = corpse;
+    }
 
     @Override
     public void enter(Animal animal) {
         if (animal != null) {
-            animal.setVelocity(new geometry.Vector2(0, 0));
+            animal.setVelocity(new Vector2(0, 0));
             animal.setAnimationState(AnimalState.EATING);
         }
     }
 
     @Override
     public void execute(Animal animal, World world, double deltaTime) {
-        // [CỰC KỲ QUAN TRỌNG]: Không được tự ý check needsFood() để thoát ra!
-        // Quyền quyết định thoát hay không giờ đây do UtilityAI (lockedChain) nắm giữ.
-        
-        if (targetPlant != null && targetPlant.isAlive()) {
-            animal.eat(20.0 * deltaTime);
-            targetPlant.takeDamage(20.0 * deltaTime); // Cỏ bị cắn mất máu
-        } 
-        else if (targetCorpse != null && targetCorpse.isEdible()) {
-            animal.eat(30.0 * deltaTime);
-            targetCorpse.consume(30.0 * deltaTime);
-        } 
-        else {
-            // Chỉ khi thức ăn ĐÃ BỊ NHAI HẾT SẠCH, mới nhả ra đi dạo để AI tìm mục tiêu mới
-            animal.changeState(new WanderState());
+        if (animal == null || world == null || deltaTime <= 0) {
+            return;
+        }
+
+        if (animal.detectsPredator(world)) {
+            animal.changeState(new FleeState(animal.getNearestPredator(world)));
+            return;
+        }
+
+        if (animal instanceof Herbivore) {
+            handleHerbivoreEating((Herbivore) animal, deltaTime);
+            return;
+        }
+
+        if (animal instanceof Carnivore) {
+            handleCarnivoreEating((Carnivore) animal, deltaTime);
+            return;
+        }
+
+        animal.changeState(new WanderState());
+    }
+
+    private void handleHerbivoreEating(Herbivore herbivore, double deltaTime) {
+        if (targetPlant == null || !targetPlant.isAlive()) {
+            herbivore.changeState(new SearchFoodState());
+            return;
+        }
+
+        if (!herbivore.canEatPlant(targetPlant)) {
+            herbivore.changeState(new SearchFoodState());
+            return;
+        }
+
+        double nutrition = targetPlant.harvest(20.0 * deltaTime);
+
+        if (nutrition <= 0) {
+            herbivore.changeState(new SearchFoodState());
+            return;
+        }
+
+        herbivore.eat(nutrition);
+        GameLogger.logEating(herbivore, nutrition);
+
+        if (herbivore.getHunger() <= 0) {
+            herbivore.changeState(new WanderState());
+        }
+    }
+
+    private void handleCarnivoreEating(Carnivore carnivore, double deltaTime) {
+        if (targetCorpse == null || !targetCorpse.isEdible()) {
+            carnivore.changeState(new SearchFoodState());
+            return;
+        }
+
+        double eatRange = carnivore.getSize() + 5.0;
+
+        if (carnivore.getPosition().distanceTo(targetCorpse.getPosition()) > eatRange) {
+            carnivore.changeState(new SearchFoodState());
+            return;
+        }
+
+        double meat = targetCorpse.consume(30.0 * deltaTime);
+
+        if (meat <= 0) {
+            carnivore.changeState(new SearchFoodState());
+            return;
+        }
+
+        carnivore.eat(meat);
+        carnivore.rest(meat * 0.5);
+        GameLogger.logEating(carnivore, meat);
+
+        if (carnivore.getHunger() <= 0) {
+            carnivore.changeState(new WanderState());
         }
     }
 
@@ -44,5 +113,7 @@ public class EatingState implements State {
     public void exit(Animal animal) {}
 
     @Override
-    public String getName() { return "EATING"; }
+    public String getName() {
+        return "EATING";
+    }
 }

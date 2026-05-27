@@ -6,6 +6,8 @@ import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import geometry.Vector2;
+import geometry.PolygonShape;
+import geometry.GeometryUtils;
 import entities.Entity; 
 import entities.animals.Animal;
 import entities.animals.Carnivore;
@@ -183,5 +185,48 @@ public class World {
             }
         }
         return modifier;
+    }
+
+    public boolean isPositionBlocked(Vector2 position, double clearance) {
+    if (position == null) return true;
+
+    if (position.getX() < clearance || position.getX() > width - clearance ||
+        position.getY() < clearance || position.getY() > height - clearance) {
+        return true;
+    }
+
+    for (Lake lake : lakes) {
+        if (lake.blocksMovement() && isTooCloseToShape(position, lake.getShape(), clearance)) {
+            return true;
+        }
+    }
+
+    for (Rock rock : rocks) {
+        if (rock.blocksMovement() && isTooCloseToShape(position, rock.getShape(), clearance)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+    private boolean isTooCloseToShape(Vector2 position, PolygonShape shape, double clearance) {
+        if (shape == null) return false;
+
+        if (shape.contains(position)) {
+            return true;
+        }
+
+        for (int i = 0; i < shape.getPoints().size(); i++) {
+            Vector2 a = shape.getPoints().get(i);
+            Vector2 b = shape.getPoints().get((i + 1) % shape.getPoints().size());
+
+            double dist = GeometryUtils.distancePointToSegment(position, a, b);
+            if (dist <= clearance) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

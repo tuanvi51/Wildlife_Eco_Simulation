@@ -26,16 +26,21 @@ public class DrinkingState implements State {
             return;
         }
 
-        // FIX: Uống nước làm giảm Thirst (Độ khát giảm về 0)
-        animal.drink(20.0 * deltaTime); 
-        lake.drink(10.0 * deltaTime); // Trừ lượng nước của hồ (nếu hồ có dung tích)
+        double drinkRange = animal.getSize() + 5.0;
+
+        if (!lake.canDrinkFrom(animal.getPosition(), drinkRange)) {
+            animal.changeState(new SearchWaterState());
+            return;
+        }
 
         if (animal.detectsPredator(world)) {
             animal.changeState(new FleeState(animal.getNearestPredator(world)));
             return;
         }
 
-        // FIX: Khát <= 0 nghĩa là đã uống no nước
+        double actualWater = lake.drink(10.0 * deltaTime);
+        animal.drink(actualWater * 2.0);
+
         if (animal.getThirst() <= 0) {
             animal.changeState(new WanderState());
         }
