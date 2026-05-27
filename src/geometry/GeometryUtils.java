@@ -20,7 +20,7 @@ public class GeometryUtils {
         Vector2 ap = p.subtract(a);
 
         double abLengthSq = ab.getX() * ab.getX() + ab.getY() * ab.getY();
-        
+
         // Nếu hai đầu mút trùng nhau (Đoạn thẳng biến thành 1 điểm)
         if (abLengthSq == 0) {
             return p.distanceTo(a);

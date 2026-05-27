@@ -9,7 +9,7 @@ public class DeadAnimal implements Eatable {
     private final Vector2 position;
     private final double size;
     private double nutrition;
-    private double decayTimer = 25.0; 
+    private double decayTimer = 25.0;
     private boolean alive = true;
 
     public DeadAnimal(String id, Vector2 position, double size, double nutrition) {
@@ -22,7 +22,7 @@ public class DeadAnimal implements Eatable {
     public String getId() { return id; }
     public Vector2 getPosition() { return position; }
     public double getSize() { return size; }
-    
+
     public boolean isEdible() { return nutrition > 0 && alive; }
     public boolean isAlive() { return alive; }
 
@@ -30,7 +30,7 @@ public class DeadAnimal implements Eatable {
     public void update(double deltaTime, World world) {
         if (!alive) return;
         decayTimer -= deltaTime;
-        
+
         if (decayTimer <= 0 || nutrition <= 0) {
             alive = false;
             nutrition = 0;
@@ -40,7 +40,7 @@ public class DeadAnimal implements Eatable {
     }
 
     public void tick() {
-        this.update(0.016, null); 
+        this.update(0.016, null);
     }
 
     @Override
@@ -53,7 +53,7 @@ public class DeadAnimal implements Eatable {
         if (!hasResource()) return 0;
         double actualEaten = Math.min(amount, nutrition);
         nutrition -= actualEaten;
-        if (nutrition <= 0) alive = false; 
+        if (nutrition <= 0) alive = false;
         return actualEaten;
     }
 }

@@ -5,7 +5,7 @@ package config;
  * Eliminates constructor parameter explosion and hardcoded values.
  */
 public class AnimalSpecies {
-    
+
     // ==========================================
     // SPECIES DEFINITIONS
     // ==========================================
@@ -22,7 +22,7 @@ public class AnimalSpecies {
         0.9,     // attackCooldown seconds: rabbit dies in ~1-2s, deer ~3s
         22       // damage: rabbit 30 HP dies in 2 hits, deer 80 HP dies in 4 hits
     );
-    
+
     public static final AnimalSpecies RABBIT = new AnimalSpecies(
         "Rabbit",
         8,       // size
@@ -36,7 +36,7 @@ public class AnimalSpecies {
         5,       // attackSpeed
         2        // damage
     );
-    
+
     public static final AnimalSpecies DEER = new AnimalSpecies(
         "Deer",
         18,      // size
@@ -50,7 +50,7 @@ public class AnimalSpecies {
         20,      // attackSpeed
         5        // damage
     );
-    
+
     public static final AnimalSpecies ELEPHANT = new AnimalSpecies(
         "Elephant",
         40,      // size
@@ -64,7 +64,7 @@ public class AnimalSpecies {
         30,      // attackSpeed
         35       // damage
     );
-    
+
     // ==========================================
     // FIELD DEFINITIONS
     // ==========================================
@@ -79,7 +79,7 @@ public class AnimalSpecies {
     public final double visionRange;
     public final double attackSpeed;
     public final double damage;
-    
+
     // ==========================================
     // CONSTRUCTOR
     // ==========================================
@@ -99,7 +99,7 @@ public class AnimalSpecies {
         this.attackSpeed = attackSpeed;
         this.damage = damage;
     }
-    
+
     @Override
     public String toString() {
         return String.format("AnimalSpecies{%s: health=%f, speed=%f, vision=%f}",

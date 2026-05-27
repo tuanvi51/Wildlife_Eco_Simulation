@@ -52,7 +52,7 @@ public class AttackState implements State {
         attackCooldown -= deltaTime;
         if (attackCooldown <= 0) {
             animal.dealDamageTo(target);
-            attackCooldown = animal.getAttackSpeed(); 
+            attackCooldown = animal.getAttackSpeed();
         }
     }
 

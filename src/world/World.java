@@ -8,7 +8,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import geometry.Vector2;
 import geometry.PolygonShape;
 import geometry.GeometryUtils;
-import entities.Entity; 
+import entities.Entity;
 import entities.animals.Animal;
 import entities.animals.Carnivore;
 import entities.animals.Herbivore;
@@ -32,7 +32,7 @@ public class World {
     private final List<TerrainZone> terrainZones;
     private final List<Vector2> treePositions;
     private final List<DeadAnimal> corpses;
-    
+
     private final SpatialHashGrid spatialGrid;
     private static final double MAX_VISION_RADIUS = GameConfig.PREDATOR_VISION_RANGE;
 
@@ -51,10 +51,10 @@ public class World {
         this.terrainZones = new CopyOnWriteArrayList<>();
         this.treePositions = new CopyOnWriteArrayList<>();
         this.corpses = new CopyOnWriteArrayList<>();
-        
+
         this.spatialGrid = new SpatialHashGrid(width, height, GameConfig.SPATIAL_GRID_CELL_SIZE);
     }
-    
+
     public int getWidth() { return width; }
     public int getHeight() { return height; }
     public List<Animal> getAnimals() { return Collections.unmodifiableList(animals); }
@@ -79,9 +79,9 @@ public class World {
                 // Kiểm tra xem xác chết đã được tạo chưa để tránh tạo đúp
                 if (getCorpseOf(animal) == null) {
                     corpses.add(new DeadAnimal(
-                        animal.getId() + "_corpse", 
-                        animal.getPosition(), 
-                        animal.getSize(), 
+                        animal.getId() + "_corpse",
+                        animal.getPosition(),
+                        animal.getSize(),
                         animal.getMaxHealth()
                     ));
                 }
@@ -93,10 +93,10 @@ public class World {
         plants.removeIf(plant -> !plant.isAlive());
         corpses.removeIf(corpse -> !corpse.isAlive());
 
-        // Incremental update spatial grid 
+        // Incremental update spatial grid
         spatialGrid.update(animals);
     }
-    
+
     public Optional<Herbivore> findNearestPrey(Vector2 position) {
         return findNearestVisiblePrey(position, MAX_VISION_RADIUS);
     }
@@ -168,7 +168,7 @@ public class World {
         }
         return Optional.ofNullable(nearest);
     }
-    
+
     public Optional<DeadAnimal> findNearestCorpse(Vector2 position) {
         if (position == null) return Optional.empty();
         DeadAnimal nearest = null;
@@ -180,7 +180,7 @@ public class World {
         }
         return Optional.ofNullable(nearest);
     }
-    
+
     public DeadAnimal getCorpseOf(Entity entity) {
         if (entity == null) return null;
         String targetId = entity.getId() + "_corpse";
@@ -216,7 +216,7 @@ public class World {
         }
         return Optional.ofNullable(nearest);
     }
-    
+
     public Optional<Plant> findNearestPlant(Vector2 position) {
         if (position == null) return Optional.empty();
         Plant nearest = null;
@@ -243,7 +243,7 @@ public class World {
         }
         return Optional.ofNullable(nearest);
     }
-    
+
     public void addAnimal(Animal animal) {
         if (animal == null) return;
         if (!canPlaceOnLand(animal.getPosition(), getPlacementClearance(animal))) {

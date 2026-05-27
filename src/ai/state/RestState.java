@@ -27,9 +27,9 @@ public class RestState implements State {
         }
 
         // Hồi phục cực nhanh
-        animal.rest(50.0 * deltaTime); 
-        animal.recoverStamina(50.0 * deltaTime); 
-        
+        animal.rest(50.0 * deltaTime);
+        animal.recoverStamina(50.0 * deltaTime);
+
         // [FIXED] Phải đầy 90% (khớp hoàn toàn với UtilityAI ở trên) mới cho chuyển State
         if (animal.getEnergy() >= animal.getMaxEnergy() * 0.90 && animal.getStamina() >= 90.0) {
             animal.changeState(new WanderState());

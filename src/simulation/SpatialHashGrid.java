@@ -7,7 +7,7 @@ import java.util.*;
 public class SpatialHashGrid {
     private final int cellSize;
     private final int cols;
-    private final int rows; 
+    private final int rows;
     private final Map<Long, List<Entity>> cells;
     private final Map<Entity, Long> entityGridKeys;  // Track which cell each entity is in
 
@@ -28,16 +28,16 @@ public class SpatialHashGrid {
      */
     public void update(List<? extends Entity> entities) {
         if (entities == null) return;
-        
+
         for (Entity entity : entities) {
             if (entity == null || !entity.isAlive()) {
                 removeEntity(entity);
                 continue;
             }
-            
+
             Long oldKey = entityGridKeys.get(entity);
             Long newKey = computeGridKey(entity.getPosition());
-            
+
             // Only update if entity moved to a different cell
             if (!Objects.equals(oldKey, newKey)) {
                 // Remove from old cell
@@ -47,7 +47,7 @@ public class SpatialHashGrid {
                         oldCell.remove(entity);
                     }
                 }
-                
+
                 // Add to new cell
                 cells.computeIfAbsent(newKey, k -> new ArrayList<>()).add(entity);
                 entityGridKeys.put(entity, newKey);
@@ -65,7 +65,7 @@ public class SpatialHashGrid {
             list.clear();
         }
         entityGridKeys.clear();
-        
+
         if (entities == null) return;
         for (Entity entity : entities) {
             if (entity == null || !entity.isAlive()) continue;
@@ -78,7 +78,7 @@ public class SpatialHashGrid {
      */
     private void addEntity(Entity entity) {
         if (entity == null) return;
-        
+
         Long key = computeGridKey(entity.getPosition());
         cells.computeIfAbsent(key, k -> new ArrayList<>()).add(entity);
         entityGridKeys.put(entity, key);
@@ -89,7 +89,7 @@ public class SpatialHashGrid {
      */
     public void removeEntity(Entity entity) {
         if (entity == null) return;
-        
+
         Long key = entityGridKeys.remove(entity);
         if (key != null) {
             List<Entity> cell = cells.get(key);
@@ -117,9 +117,9 @@ public class SpatialHashGrid {
             for (int y = minCellY; y <= maxCellY; y++) {
                 List<Entity> list = cells.get(cellKey(x, y));
                 if (list == null || list.isEmpty()) continue;
-                
+
                 for (Entity entity : list) {
-                    if (entity != null && entity.isAlive() && 
+                    if (entity != null && entity.isAlive() &&
                         entity.getPosition().distanceTo(position) <= radius) {
                         results.add(entity);
                     }
@@ -143,18 +143,18 @@ public class SpatialHashGrid {
         return (int) Math.floor(coordinate / cellSize);
     }
 
-    private int clampX(int index) { 
-        return Math.max(0, Math.min(index, cols - 1)); 
+    private int clampX(int index) {
+        return Math.max(0, Math.min(index, cols - 1));
     }
-    
-    private int clampY(int index) { 
-        return Math.max(0, Math.min(index, rows - 1)); 
+
+    private int clampY(int index) {
+        return Math.max(0, Math.min(index, rows - 1));
     }
 
     private long cellKey(int x, int y) {
         return ((long) x << 32) | (y & 0xffffffffL);
     }
-    
+
     public int getCellSize() { return cellSize; }
     public int getCols() { return cols; }
     public int getRows() { return rows; }

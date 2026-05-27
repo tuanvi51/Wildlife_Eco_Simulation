@@ -15,7 +15,7 @@ public class ChaseState implements State {
 
     @Override
     public void enter(Animal animal) {
-        animal.setAnimationState(AnimalState.HUNTING); 
+        animal.setAnimationState(AnimalState.HUNTING);
     }
 
     @Override
@@ -32,7 +32,7 @@ public class ChaseState implements State {
             animal.changeState(new AttackState(prey));
             return;
         }
-        
+
         // ... (Phần logic chạy và giảm Stamina bên dưới giữ nguyên)
 
         // [FIXED] Dùng hàm chạy có nội suy bẻ lái né đá/hồ nước
@@ -41,10 +41,10 @@ public class ChaseState implements State {
         } else {
             animal.moveToward(prey.getPosition(), world, deltaTime);
         }
-        
+
         // [FIXED] Sói là loài Endurance Hunter -> Trừ rất ít Stamina
-        animal.decreaseStamina(3.0 * deltaTime); 
-        
+        animal.decreaseStamina(3.0 * deltaTime);
+
         // Kiệt sức phải bỏ cuộc
         if (animal.getStamina() <= 0) {
             animal.changeState(new RestState());

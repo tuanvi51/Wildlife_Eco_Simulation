@@ -54,7 +54,7 @@ public class SearchWaterState implements State {
         }
 
         // Không thấy hồ và chưa từng nhớ hồ: panic search bằng wander nhanh hơn.
-        animal.wander(world, deltaTime);
+        animal.wander(world, deltaTime, AnimalState.SEARCHING_WATER);
     }
 
     @Override

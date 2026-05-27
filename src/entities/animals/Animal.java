@@ -22,7 +22,7 @@ public abstract class Animal extends Entity {
 
     protected SurvivalStrategy strategy;
     protected State currentState;
-    protected AnimalState state; 
+    protected AnimalState state;
 
     protected double maxHunger, maxThirst, maxEnergy;
     protected Vector2 wanderDirection;
@@ -35,7 +35,7 @@ public abstract class Animal extends Entity {
     // ==========================================
     protected boolean isFearless = false; // Bật cờ này cho Voi, Tê giác, Hổ...
     protected Entity lastAttacker;
-    
+
     // Tự động nhận diện thú ăn thịt mà không cần instanceof lặp lại
     public boolean isPredator() { return this instanceof Carnivore; }
     public boolean isFearless() { return isFearless; }
@@ -66,18 +66,18 @@ public abstract class Animal extends Entity {
     }
     // ==========================================
 
-    protected Animal(String id, String name, Vector2 position, double size, double maxHealth, 
+    protected Animal(String id, String name, Vector2 position, double size, double maxHealth,
                      double maxHunger, double maxThirst, double maxEnergy, double speed) {
         super(id, name, position, size, maxHealth);
-        this.maxHunger = maxHunger; 
-        this.maxThirst = maxThirst; 
+        this.maxHunger = maxHunger;
+        this.maxThirst = maxThirst;
         this.maxEnergy = maxEnergy;
-        
+
         this.random = new Random();
-        this.hunger = this.random.nextDouble() * (maxHunger * 0.4); 
-        this.thirst = this.random.nextDouble() * (maxThirst * 0.4); 
+        this.hunger = this.random.nextDouble() * (maxHunger * 0.4);
+        this.thirst = this.random.nextDouble() * (maxThirst * 0.4);
         this.energy = maxEnergy - this.random.nextDouble() * (maxEnergy * 0.2);
-        this.health = maxHealth - (this.random.nextDouble() * 2.0); 
+        this.health = maxHealth - (this.random.nextDouble() * 2.0);
 
         this.speed = speed;
         this.state = AnimalState.IDLE;
@@ -107,19 +107,23 @@ public abstract class Animal extends Entity {
     public void setState(AnimalState state) { if (state != null) this.state = state; }
     public void setStrategy(SurvivalStrategy strategy) { this.strategy = strategy; }
     public State getCurrentState() { return currentState; }
-    public void takeDamage(double amount) { super.takeDamage(amount); } 
+    public void takeDamage(double amount) { super.takeDamage(amount); }
 
     public void chase(Vector2 targetPosition, double deltaTime) {
         Vector2 direction = targetPosition.subtract(position).normalize();
         velocity = direction.scale(speed * GameConfig.CHASE_SPEED_MULTIPLIER);
     }
-    
+
     public void fleeFrom(Vector2 dangerPosition, double deltaTime) {
         Vector2 fleeDirection = this.getPosition().subtract(dangerPosition).normalize();
         velocity = fleeDirection.scale(speed * GameConfig.FLEE_SPEED_MULTIPLIER);
     }
 
     public void wander(World world, double deltaTime) {
+        wander(world, deltaTime, AnimalState.WANDERING);
+    }
+
+    public void wander(World world, double deltaTime, AnimalState animationState) {
         if (!alive || deltaTime <= 0) return;
 
         boolean emergency = isSurvivalEmergency();
@@ -129,7 +133,7 @@ public abstract class Animal extends Entity {
         }
 
         wanderTimer -= deltaTime;
-        
+
         if (wanderTimer <= 0 || wanderDirection.length() == 0) {
             double angle = random.nextDouble() * Math.PI * 2.0;
             wanderDirection = new Vector2(Math.cos(angle), Math.sin(angle));
@@ -137,8 +141,8 @@ public abstract class Animal extends Entity {
                 ? 0.35 + random.nextDouble() * 0.55
                 : 1.0 + random.nextDouble() * 2.0;
         }
-        this.state = AnimalState.WANDERING;
-        
+        this.state = animationState != null ? animationState : AnimalState.WANDERING;
+
         if (world != null) {
             double terrainModifier = world.getTerrainModifierAt(position);
             double panicMultiplier = emergency ? 1.35 : 1.0;
@@ -181,31 +185,58 @@ public abstract class Animal extends Entity {
 
             if (hunger > maxHunger * 0.95 || thirst > maxThirst * 0.95) takeDamage(deltaTime * 0.5);
             scanVisibleWater(world);
-            
+
             if (strategy != null) strategy.apply(this, world, deltaTime);
             if (currentState != null) currentState.execute(this, world, deltaTime);
-            
+
             if (velocity != null && velocity.length() > 0) {
-                Vector2 nextPosition = position.add(velocity.scale(deltaTime));
-                boolean isBlocked = false;
-                
-                isBlocked = world.isPositionBlocked(nextPosition, world.getMovementClearance(this));
-                
-                if (!isBlocked) {
-                    for (environment.Rock rock : world.getRocks()) {
-                        if (rock.blocksMovement() && rock.contains(nextPosition)) { isBlocked = true; break; }
-                    }
-                }
-                
-                if (nextPosition.getX() < 10 || nextPosition.getX() > world.getWidth() - 10 ||
-                    nextPosition.getY() < 10 || nextPosition.getY() > world.getHeight() - 10) {
-                    isBlocked = true;
-                }
-                
-                if (!isBlocked) move(deltaTime);
-                else { this.velocity = new Vector2(0, 0); this.wanderTimer = 0; }
+                moveWithCollision(deltaTime, world);
             }
         }
+    }
+
+
+    private void moveWithCollision(double deltaTime, World world) {
+        double clearance = world.getMovementClearance(this);
+        Vector2 delta = velocity.scale(deltaTime);
+        Vector2 next = position.add(delta);
+
+        if (canMoveTo(world, next, clearance)) {
+            position = next;
+            return;
+        }
+
+        Vector2 xOnly = new Vector2(position.getX() + delta.getX(), position.getY());
+        if (canMoveTo(world, xOnly, clearance)) {
+            position = xOnly;
+            velocity = new Vector2(velocity.getX(), 0);
+            return;
+        }
+
+        Vector2 yOnly = new Vector2(position.getX(), position.getY() + delta.getY());
+        if (canMoveTo(world, yOnly, clearance)) {
+            position = yOnly;
+            velocity = new Vector2(0, velocity.getY());
+            return;
+        }
+
+        double clampedX = Math.max(clearance, Math.min(world.getWidth() - clearance, position.getX()));
+        double clampedY = Math.max(clearance, Math.min(world.getHeight() - clearance, position.getY()));
+        position = new Vector2(clampedX, clampedY);
+
+        Vector2 center = new Vector2(world.getWidth() * 0.5, world.getHeight() * 0.5);
+        Vector2 inward = center.subtract(position).normalize();
+        if (inward.length() > 0) {
+            wanderDirection = inward;
+            velocity = inward.scale(Math.min(speed, Math.max(20.0, velocity.length() * 0.5)));
+        } else {
+            velocity = new Vector2(0, 0);
+        }
+        wanderTimer = 0;
+    }
+
+    private boolean canMoveTo(World world, Vector2 candidate, double clearance) {
+        return candidate != null && !world.isPositionBlocked(candidate, clearance);
     }
 
     protected void applySteeringForce(Vector2 steerForce, World world, double maxSpeed, double deltaTime) {
@@ -213,7 +244,7 @@ public abstract class Animal extends Entity {
             Vector2 avoidForce = ai.behavior.SteeringBehaviors.obstacleAvoidance(this.position, this.velocity, this.visionRange * 0.4, world);
             if (avoidForce.length() > 0) steerForce = steerForce.add(avoidForce.scale(1.8));
         }
-        
+
         this.velocity = this.velocity.add(steerForce.scale(deltaTime * 12.0));
         if (this.velocity.length() > maxSpeed) this.velocity = this.velocity.normalize().scale(maxSpeed);
     }
@@ -228,7 +259,7 @@ public abstract class Animal extends Entity {
     public double getAttackRange() { return attackRange; }
     public double getAttackSpeed() { return attackSpeed; }
     public double getStamina() { return stamina; }
-    
+
     public void decreaseStamina(double amount) { this.stamina = Math.max(0, this.stamina - amount); }
     public void recoverStamina(double amount) { this.stamina = Math.min(this.maxStamina, this.stamina + amount); }
     public void increaseEnergy(double amount) { this.rest(amount); }

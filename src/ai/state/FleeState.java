@@ -34,15 +34,17 @@ public class FleeState implements State {
         if (animal instanceof Herbivore) {
             ((Herbivore) animal).fleeFrom(predator.getPosition(), world, deltaTime);
         } else {
-            animal.fleeFrom(predator.getPosition(), deltaTime); 
+            animal.fleeFrom(predator.getPosition(), deltaTime);
         }
-        
+
         // Mức tụt thể lực khi hoảng loạn
         animal.decreaseStamina(16.0 * deltaTime);
 
-        // Hết thể lực -> Bị Sói tóm
-        if (animal.getStamina() <= 0) {
-            animal.changeState(new RestState()); 
+        // Hết stamina nhưng predator vẫn gần thì vẫn giữ FLEEING.
+        // Nếu chuyển RestState ở đây, rabbit/deer sẽ nằm im cho wolf cắn chết.
+        if (animal.getStamina() <= 0 &&
+            (!predator.isAlive() || animal.getPosition().distanceTo(predator.getPosition()) > animal.getVisionRange() * 0.8)) {
+            animal.changeState(new RestState());
         }
     }
 

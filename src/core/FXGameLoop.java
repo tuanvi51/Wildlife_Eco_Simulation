@@ -1,10 +1,19 @@
 package core;
 
+import entities.animals.Animal;
 import javafx.animation.AnimationTimer;
 import javafx.application.Application;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.Spinner;
+import javafx.scene.input.MouseButton;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import simulation.SimulationEngine;
 import view.FXRenderer;
@@ -14,56 +23,167 @@ public class FXGameLoop extends Application {
     private World world;
     private SimulationEngine simulationEngine;
     private FXRenderer renderer;
-    private double viewScale = 0.9;
+    private Canvas canvas;
+    private StackPane root;
+    private AnimationTimer timer;
+    private boolean simulationRunning = false;
+    private SpawnConfig spawnConfig = new SpawnConfig();
 
     @Override
     public void start(Stage primaryStage) {
-        world = new World(1000, 700);
-        simulationEngine = new SimulationEngine(world);
-
-        WorldSpawner spawner = new WorldSpawner(world);
-        spawner.populateWorld();
-
-        Canvas canvas = new Canvas(1000, 700);
+        canvas = new Canvas(1000, 700);
         renderer = new FXRenderer(canvas);
-        StackPane root = new StackPane(canvas);
-        Scene scene = new Scene(root);
+        root = new StackPane(canvas);
+        root.setStyle("-fx-background-color: #1f2a1f;");
 
+        canvas.widthProperty().bind(root.widthProperty());
+        canvas.heightProperty().bind(root.heightProperty());
+
+        Scene scene = new Scene(root, 1000, 700);
+        setupInput(scene);
+        setupTimer();
+
+        primaryStage.setTitle("Wild-Life Eco Simulation Engine (Optimized)");
+        primaryStage.setScene(scene);
+        primaryStage.setResizable(true);
+        primaryStage.setMaximized(true);
+        primaryStage.show();
+
+        showMenu();
+    }
+
+    private void setupInput(Scene scene) {
         scene.setOnKeyPressed(e -> {
             switch (e.getCode()) {
-                case Z: viewScale = (viewScale < 1.2) ? 1.2 : 0.85; break;
-                case D: renderer.toggleDebug(); break;
-                default: break; 
+                case D:
+                    renderer.toggleDebug();
+                    break;
+                case R:
+                    showMenu();
+                    break;
+                default:
+                    break;
             }
         });
 
-        AnimationTimer timer = new AnimationTimer() {
+        canvas.setOnMouseClicked(e -> {
+            if (!simulationRunning || world == null || e.getButton() != MouseButton.PRIMARY) return;
+            Animal selected = renderer.findAnimalAt(world, e.getX(), e.getY());
+            renderer.setSelectedAnimal(selected);
+        });
+    }
+
+    private void setupTimer() {
+        timer = new AnimationTimer() {
             private long lastFrameTime = 0;
 
             @Override
             public void handle(long now) {
+                if (!simulationRunning || world == null || simulationEngine == null) return;
+
                 if (lastFrameTime == 0) {
                     lastFrameTime = now;
                     return;
                 }
+
                 double deltaTime = (now - lastFrameTime) / 1_000_000_000.0;
                 lastFrameTime = now;
-
                 if (deltaTime > 0.05) deltaTime = 0.05;
 
                 simulationEngine.update(deltaTime);
-                renderer.renderWorld(world, viewScale);
+                renderer.renderWorld(world);
+            }
+
+            @Override
+            public void stop() {
+                super.stop();
+                lastFrameTime = 0;
             }
         };
-
-        timer.start();
-
-        primaryStage.setTitle("Wild-Life Eco Simulation Engine (Optimized)");
-        primaryStage.setScene(scene);
-        primaryStage.setResizable(false);
-        primaryStage.show();
     }
 
+    private void showMenu() {
+        simulationRunning = false;
+        if (timer != null) timer.stop();
+        renderer.setSelectedAnimal(null);
+
+        VBox menu = createMenu();
+        root.getChildren().setAll(canvas, menu);
+    }
+
+    private VBox createMenu() {
+        Spinner<Integer> rabbits = spinner(spawnConfig.rabbits, 0, 100);
+        Spinner<Integer> deer = spinner(spawnConfig.deer, 0, 80);
+        Spinner<Integer> wolves = spinner(spawnConfig.wolves, 0, 40);
+        Spinner<Integer> elephants = spinner(spawnConfig.elephants, 0, 30);
+        Spinner<Integer> grass = spinner(spawnConfig.grass, 0, 300);
+        Spinner<Integer> trees = spinner(spawnConfig.trees, 0, 80);
+        Spinner<Integer> rocks = spinner(spawnConfig.rocks, 0, 80);
+
+        GridPane grid = new GridPane();
+        grid.setHgap(12);
+        grid.setVgap(10);
+        grid.setAlignment(Pos.CENTER);
+        addRow(grid, 0, "Rabbits", rabbits);
+        addRow(grid, 1, "Deer", deer);
+        addRow(grid, 2, "Wolves", wolves);
+        addRow(grid, 3, "Elephants", elephants);
+        addRow(grid, 4, "Grass", grass);
+        addRow(grid, 5, "Trees", trees);
+        addRow(grid, 6, "Rocks", rocks);
+
+        Button startButton = new Button("Start Simulation");
+        startButton.setDefaultButton(true);
+        startButton.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-padding: 8 24 8 24;");
+        startButton.setOnAction(e -> {
+            spawnConfig.rabbits = rabbits.getValue();
+            spawnConfig.deer = deer.getValue();
+            spawnConfig.wolves = wolves.getValue();
+            spawnConfig.elephants = elephants.getValue();
+            spawnConfig.grass = grass.getValue();
+            spawnConfig.trees = trees.getValue();
+            spawnConfig.rocks = rocks.getValue();
+            startSimulation(spawnConfig);
+        });
+
+        Label title = new Label("Wild-Life Eco Simulation");
+        title.setStyle("-fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: white;");
+        Label subtitle = new Label("Choose initial entities. Press R in game to return here.");
+        subtitle.setStyle("-fx-font-size: 13px; -fx-text-fill: #d9e8d2;");
+
+        VBox menu = new VBox(16, title, subtitle, grid, startButton);
+        menu.setAlignment(Pos.CENTER);
+        menu.setPadding(new Insets(24));
+        menu.setMaxWidth(460);
+        menu.setMaxHeight(520);
+        menu.setStyle("-fx-background-color: rgba(0, 0, 0, 0.78); -fx-background-radius: 16; -fx-border-color: #d7c65a; -fx-border-radius: 16;");
+        return menu;
+    }
+
+    private Spinner<Integer> spinner(int value, int min, int max) {
+        Spinner<Integer> spinner = new Spinner<>(min, max, Math.max(min, Math.min(max, value)));
+        spinner.setEditable(true);
+        spinner.setPrefWidth(110);
+        return spinner;
+    }
+
+    private void addRow(GridPane grid, int row, String labelText, Spinner<Integer> spinner) {
+        Label label = new Label(labelText + ":");
+        label.setStyle("-fx-text-fill: white; -fx-font-size: 14px;");
+        grid.add(label, 0, row);
+        grid.add(spinner, 1, row);
+    }
+
+    private void startSimulation(SpawnConfig config) {
+        world = new World(1000, 700);
+        simulationEngine = new SimulationEngine(world);
+        new WorldSpawner(world).populateWorld(config);
+        renderer.setSelectedAnimal(null);
+        simulationRunning = true;
+        root.getChildren().setAll(canvas);
+        renderer.renderWorld(world);
+        timer.start();
+    }
 
     public static void main(String[] args) {
         launch(args);

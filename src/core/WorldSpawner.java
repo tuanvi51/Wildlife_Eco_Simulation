@@ -19,6 +19,11 @@ public class WorldSpawner {
     }
 
     public void populateWorld() {
+        populateWorld(new SpawnConfig());
+    }
+
+    public void populateWorld(SpawnConfig config) {
+        if (config == null) config = new SpawnConfig();
         // 1. Tạo địa hình và Hồ nước
         PolygonShape lakeShape = OrganicShapeFactory.createBlob(new Vector2(520, 330), 165, 54, 0.22, random);
         world.addLake(new Lake("lake-1", lakeShape.getCenter(), lakeShape, true, 2400));
@@ -27,25 +32,25 @@ public class WorldSpawner {
         world.addTerrainZone(createTerrainZone("zone-forest", TerrainType.FOREST, new Vector2(180, 170), 260, 180));
         world.addTerrainZone(createTerrainZone("zone-mud", TerrainType.MUD, new Vector2(720, 420), 220, 140));
 
-        for (int i = 0; i < 40; i++)
+        for (int i = 0; i < config.grass; i++)
             world.addPlant(new Grass("grass-" + i, getValidLandPosition(60, 880, 60, 580, 18)));
 
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < config.trees; i++)
             world.addPlant(new FruitTree("tree-" + i, getValidLandPosition(100, 780, 120, 460, 62)));
 
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < config.rocks; i++)
             world.addObstacle(new Rock("rock-" + i, getValidLandPosition(80, 820, 90, 520, 34), null, true));
 
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < config.rabbits; i++)
             world.addAnimal(new Rabbit("rabbit-" + i, getValidLandPosition(120, 200, 450, 150, 28)));
 
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < config.deer; i++)
             world.addAnimal(new Deer("deer-" + i, getValidLandPosition(200, 150, 250, 150, 38)));
 
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < config.wolves; i++)
             world.addAnimal(new Wolf("wolf-" + i, getValidLandPosition(450, 150, 100, 100, 42)));
 
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < config.elephants; i++)
             world.addAnimal(new Elephant("elephant-" + i, getValidLandPosition(700, 150, 200, 150, 62)));
     }
 

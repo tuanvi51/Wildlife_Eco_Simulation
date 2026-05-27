@@ -6,7 +6,7 @@ import config.GameConfig;
 public class SimulationEngine {
     private final World world;
     private final InteractionSystem interactionSystem;
-    
+
     // Fixed Physics Timestep: 60 FPS
     private static final double TIME_STEP = GameConfig.TIME_STEP;
     private double accumulator = 0.0;
@@ -19,12 +19,12 @@ public class SimulationEngine {
 
     public void update(double deltaTime) {
         if (deltaTime <= 0) return;
-        
+
         // Prevent "Spiral of Death" (lag cascading) when game is heavily lagged
         if (deltaTime > GameConfig.MAX_DELTATIME) {
             deltaTime = GameConfig.MAX_DELTATIME;
         }
-        
+
         accumulator += deltaTime;
 
         // Fixed Timestep Loop: Ensures deterministic physics and AI

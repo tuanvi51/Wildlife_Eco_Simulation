@@ -14,12 +14,12 @@ public class Lake extends EnvironmentObject {
         this.waterAmount = waterAmount;
         this.estimatedSize = calculateEstimatedSize();
     }
-    
+
     // [FIXED] Trả về kích thước hồ để phục vụ Radar AABB trong SteeringBehaviors
     public double getSize() {
         return estimatedSize;
     }
-    
+
     private double calculateEstimatedSize() {
         if (shape == null || shape.getPoints().isEmpty()) return 100.0;
         double maxDistSq = 0;
@@ -29,15 +29,15 @@ public class Lake extends EnvironmentObject {
         }
         return Math.sqrt(maxDistSq);
     }
-    
+
     public double getWaterAmount() {
         return waterAmount;
     }
-    
+
     public boolean isDry() {
         return waterAmount <= 0;
     }
-    
+
 
     public double distanceToShore(Vector2 from) {
         if (from == null || shape == null || shape.getPoints().isEmpty()) {
@@ -76,7 +76,7 @@ public class Lake extends EnvironmentObject {
 
         for (int i = 0; i < numPoints; i++) {
             geometry.Vector2 currentVertex = points.get(i);
-            geometry.Vector2 nextVertex = points.get((i + 1) % numPoints); 
+            geometry.Vector2 nextVertex = points.get((i + 1) % numPoints);
 
             double distanceToEdge = geometry.GeometryUtils.distancePointToSegment(animalPos, currentVertex, nextVertex);
 
@@ -87,16 +87,16 @@ public class Lake extends EnvironmentObject {
 
         return false;
     }
-    
+
     public double drink(double amount) {
-        if (amount <= 0 || waterAmount <= 0) return 0; 
-        
+        if (amount <= 0 || waterAmount <= 0) return 0;
+
         double actualAmount = Math.min(amount, waterAmount);
         waterAmount -= actualAmount;
 
         return actualAmount;
     }
-    
+
     public Vector2 getNearestShorePoint(Vector2 from) {
         if (from == null || shape == null || shape.getPoints().isEmpty()) {
             return position;

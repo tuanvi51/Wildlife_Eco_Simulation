@@ -12,10 +12,10 @@ public class SteeringBehaviors {
     // =========================================================
     public static Vector2 seek(Vector2 position, Vector2 target, double maxSpeed, Vector2 currentVelocity) {
         if (position == null || target == null || currentVelocity == null) return new Vector2(0, 0);
-        
+
         Vector2 dir = target.subtract(position);
         if (dir.length() == 0) return new Vector2(0, 0);
-        
+
         Vector2 desiredVelocity = dir.normalize().scale(maxSpeed);
         return desiredVelocity.subtract(currentVelocity);
     }
@@ -25,16 +25,16 @@ public class SteeringBehaviors {
     // =========================================================
     public static Vector2 flee(Vector2 position, Vector2 danger, double maxSpeed, Vector2 currentVelocity) {
         if (position == null || danger == null || currentVelocity == null) return new Vector2(0, 0);
-        
+
         Vector2 dir = position.subtract(danger);
         if (dir.length() == 0) return new Vector2(0, 0);
-        
+
         Vector2 desiredVelocity = dir.normalize().scale(maxSpeed);
         return desiredVelocity.subtract(currentVelocity);
     }
 
     // =========================================================
-    // 3. FLEE MULTIPLE — Tránh nhiều hiểm họa 
+    // 3. FLEE MULTIPLE — Tránh nhiều hiểm họa
     // =========================================================
     public static Vector2 fleeMultiple(Vector2 position, List<Vector2> dangers, double maxSpeed, Vector2 currentVelocity) {
         if (position == null || dangers == null || dangers.isEmpty() || currentVelocity == null) return new Vector2(0, 0);
@@ -53,13 +53,13 @@ public class SteeringBehaviors {
         }
 
         if (count == 0 || totalDesired.length() == 0) return new Vector2(0, 0);
-        
+
         Vector2 desiredVelocity = totalDesired.normalize().scale(maxSpeed);
         return desiredVelocity.subtract(currentVelocity);
     }
 
     // =========================================================
-    // 4. ARRIVE — Giảm tốc mượt mà khi tiến sát đích 
+    // 4. ARRIVE — Giảm tốc mượt mà khi tiến sát đích
     // =========================================================
     public static Vector2 arrive(Vector2 position, Vector2 target, double maxSpeed, double slowingDistance, Vector2 currentVelocity) {
         if (position == null || target == null || currentVelocity == null) return new Vector2(0, 0);
@@ -74,12 +74,12 @@ public class SteeringBehaviors {
         } else {
             desiredVelocity = desired.normalize().scale(maxSpeed);
         }
-        
+
         return desiredVelocity.subtract(currentVelocity);
     }
 
     // =========================================================
-    // 5. WANDER — Lang thang mượt mà 
+    // 5. WANDER — Lang thang mượt mà
     // =========================================================
     public static Vector2 wander(Vector2 position, Vector2 currentVelocity, double maxSpeed,
                                   double wanderDistance, double wanderRadius, double wanderJitter,
@@ -104,7 +104,7 @@ public class SteeringBehaviors {
     }
 
     // =========================================================
-    // 6. PURSUIT — Sói rượt đuổi đón đầu 
+    // 6. PURSUIT — Sói rượt đuổi đón đầu
     // =========================================================
     public static Vector2 pursuit(Vector2 position, Vector2 targetPosition,
                                    Vector2 targetVelocity, double maxSpeed,
@@ -123,7 +123,7 @@ public class SteeringBehaviors {
     }
 
     // =========================================================
-    // 7. EVADE — Chạy trốn né trước điểm đón đầu 
+    // 7. EVADE — Chạy trốn né trước điểm đón đầu
     // =========================================================
     public static Vector2 evade(Vector2 position, Vector2 predatorPosition,
                                  Vector2 predatorVelocity, double maxSpeed,
@@ -167,10 +167,10 @@ public class SteeringBehaviors {
 
         for (environment.Lake lake : world.getLakes()) {
             // [FIXED] Phải chặn Radar nếu hồ thực sự cản đường
-            if (!lake.blocksMovement()) continue; 
-            
+            if (!lake.blocksMovement()) continue;
+
             if (lake.getPosition().distanceTo(position) > lookAhead + lake.getSize()) continue;
-            
+
             if (lake.contains(aheadPos) || lake.contains(leftPos) || lake.contains(rightPos)) {
                 return buildAvoidForce(currentVelocity, lake.getPosition(), position);
             }
@@ -208,7 +208,7 @@ public class SteeringBehaviors {
     }
 
     // =========================================================
-    // 10. ALIGN — Đồng bộ góc hướng đi chung bầy 
+    // 10. ALIGN — Đồng bộ góc hướng đi chung bầy
     // =========================================================
     public static Vector2 align(Animal animal, List<? extends Animal> neighbors,
                                  double neighborRadius, double maxSpeed) {
@@ -226,7 +226,7 @@ public class SteeringBehaviors {
         }
 
         if (count == 0 || avgVelocity.length() == 0) return new Vector2(0, 0);
-        
+
         Vector2 desiredVelocity = avgVelocity.normalize().scale(maxSpeed);
         return desiredVelocity.subtract(animal.getVelocity());
     }
@@ -238,7 +238,7 @@ public class SteeringBehaviors {
                                     double neighborRadius, double maxSpeed) {
         if (animal == null || neighbors == null || neighbors.isEmpty()) return new Vector2(0, 0);
 
-        Vector2 centerOfMass = new Vector2(0, 0); 
+        Vector2 centerOfMass = new Vector2(0, 0);
         int count = 0;
 
         for (Animal neighbor : neighbors) {
@@ -256,7 +256,7 @@ public class SteeringBehaviors {
     }
 
     // =========================================================
-    // 12. PERPENDICULAR EVADE — Lực đẩy dạt vuông góc 
+    // 12. PERPENDICULAR EVADE — Lực đẩy dạt vuông góc
     // =========================================================
     public static Vector2 perpendicularEvade(Vector2 position, Vector2 elephantPosition,
                                               Vector2 elephantVelocity, double maxSpeed, Vector2 currentVelocity) {
@@ -295,7 +295,7 @@ public class SteeringBehaviors {
     private static Vector2 buildAvoidForce(Vector2 currentVelocity, Vector2 obstaclePosition, Vector2 position) {
         Vector2 avoidForce = currentVelocity.perpendicular().normalize().scale(currentVelocity.length() * 1.2);
         Vector2 toObstacle = obstaclePosition.subtract(position);
-        
+
         if (avoidForce.dot(toObstacle) > 0) {
             avoidForce = avoidForce.scale(-1.0);
         }

@@ -20,7 +20,7 @@ public class AmbushStrategy extends BaseStrategy {
         if (animal == null || world == null || !animal.isAlive()) return;
 
         Optional<Herbivore> preyOpt = world.findNearestVisiblePrey(animal.getPosition(), animal.getVisionRange());
-        
+
         if (preyOpt.isPresent()) {
             Herbivore prey = preyOpt.get();
             double distance = animal.getPosition().distanceTo(prey.getPosition());
@@ -28,17 +28,17 @@ public class AmbushStrategy extends BaseStrategy {
             // Vùng kích hoạt phục kích: Cực ngắn (Gấp 3 lần tầm cắn, thay vì 1x tầm nhìn như Sói)
             if (distance <= animal.getAttackRange() * 3.0) {
                 State currentState = animal.getCurrentState();
-                
+
                 if (currentState instanceof RestState) {
                     super.apply(animal, world, deltaTime);
                     return;
                 }
-                
+
                 // Bật mode Nước rút (Chase) hoặc cắn ngay lập tức
                 if (!(currentState instanceof ChaseState) && !(currentState instanceof AttackState)) {
                     animal.changeState(new ChaseState(prey));
                 }
-                
+
                 return; // Ngắt hệ thống AI cơ bản
             }
         }

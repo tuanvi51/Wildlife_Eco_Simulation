@@ -26,7 +26,7 @@ public abstract class BaseStrategy implements SurvivalStrategy {
         switch (bestScore.bestAction) {
             case CHASE_FOOD:
             case SEEK_FOOD:
-            case EAT: 
+            case EAT:
                 lockedChain = "FOOD_CHAIN";
                 handleTransition(animal, currentState, "FOOD_CHAIN", new SearchFoodState());
                 break;
@@ -43,7 +43,7 @@ public abstract class BaseStrategy implements SurvivalStrategy {
                 break;
 
             case FLEE_DANGER:
-                lockedChain = "FLEE_CHAIN"; 
+                lockedChain = "FLEE_CHAIN";
                 if (!isStateInChain(currentState, "FLEE_CHAIN")) {
                     Optional<Carnivore> predatorOpt = world.findNearestVisiblePredator(animal.getPosition(), animal.getVisionRange());
                     if (predatorOpt.isPresent()) {
@@ -54,7 +54,7 @@ public abstract class BaseStrategy implements SurvivalStrategy {
 
             case WANDER:
             default:
-                lockedChain = ""; 
+                lockedChain = "";
                 handleTransition(animal, currentState, "WANDER_CHAIN", new WanderState());
                 break;
         }
@@ -70,7 +70,7 @@ public abstract class BaseStrategy implements SurvivalStrategy {
     private boolean isStateInChain(State state, String chain) {
         if (state == null) return false;
         String name = state.getName().toUpperCase();
-        
+
         if ("FOOD_CHAIN".equals(chain)) {
             return name.contains("FOOD") || name.contains("EAT") || name.contains("CHASE") || name.contains("ATTACK") || name.contains("HUNT");
         }
