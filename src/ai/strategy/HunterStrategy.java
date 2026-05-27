@@ -4,6 +4,7 @@ import ai.state.AttackState;
 import ai.state.ChaseState;
 import ai.state.RestState;
 import ai.state.State;
+import config.GameConfig;
 import entities.animals.Animal;
 import entities.animals.Herbivore;
 import world.World;
@@ -15,39 +16,52 @@ public class HunterStrategy extends BaseStrategy {
     public void apply(Animal animal, World world, double deltaTime) {
         if (animal == null || world == null || !animal.isAlive()) return;
 
-        // [BẢN NĂNG TỰ VỆ]: Sói là dã thú, quét xem có kẻ nào dám áp sát không
-        Optional<Herbivore> threatOpt = world.findNearestPrey(animal.getPosition());
-        
-        if (threatOpt.isPresent()) {
-            Herbivore threat = threatOpt.get();
-            double distance = animal.getPosition().distanceTo(threat.getPosition());
+        State currentState = animal.getCurrentState();
 
-            // Vùng đe dọa = Gấp 2 lần tầm cắn (Khoảng 120 pixel đối với Sói)
-            // Kẻ nào lọt vào vòng này, Sói sẽ cắn luôn không cần suy nghĩ!
-            if (distance <= animal.getAttackRange() * 2.0) {
-                State currentState = animal.getCurrentState();
-                
-                // Nếu đang kiệt sức nằm thở dốc thì đành chịu trận một lúc
-                if (currentState instanceof RestState) {
-                    super.apply(animal, world, deltaTime);
+        // Nếu đang kiệt sức nghỉ thì để BaseStrategy xử lý hồi phục, không ép combat.
+        if (currentState instanceof RestState) {
+            super.apply(animal, world, deltaTime);
+            return;
+        }
+
+        // [PREDATOR HUNTING]
+        // Sói đói thì CHỦ ĐỘNG săn Herbivore. Không cần Herbivore đánh trước.
+        double hungerRatio = animal.getHunger() / animal.getMaxHunger();
+        if (hungerRatio >= GameConfig.HUNGER_ALERT_LEVEL) {
+            Optional<Herbivore> preyOpt = world.findNearestPrey(animal.getPosition());
+            if (preyOpt.isPresent() && preyOpt.get().isAlive()) {
+                Herbivore prey = preyOpt.get();
+                double distance = animal.getPosition().distanceTo(prey.getPosition());
+
+                if (distance <= animal.getVisionRange()) {
+                    if (!(currentState instanceof ChaseState) && !(currentState instanceof AttackState)) {
+                        animal.changeState(new ChaseState(prey));
+                    }
                     return;
                 }
-                
-                // Nếu đang không đánh nhau, lập tức lao vào cắn trả!
-                if (!(currentState instanceof ChaseState) && !(currentState instanceof AttackState)) {
-                    animal.changeState(new ChaseState(threat));
-                }
-                
-                // [LỆNH RETURN SỐNG CÒN]: Khóa UtilityAI lại!
-                // Đang bị Voi đánh thì dẹp hết chuyện ăn uống đi dạo sang một bên.
-                return; 
             }
         }
 
-        // Nếu an toàn, hoạt động theo hệ thống AI bình thường (đói thì đi săn, khát uống nước)
+        // [RETALIATION]
+        // Phần này chỉ là phản công nếu về sau có Herbivore nào thật sự gây damage cho sói.
+        // Nó KHÔNG phải điều kiện để sói đi săn.
+        if (animal.getLastAttacker() instanceof Herbivore) {
+            Herbivore attacker = (Herbivore) animal.getLastAttacker();
+            double distance = animal.getPosition().distanceTo(attacker.getPosition());
+
+            if (attacker.isAlive() && distance <= animal.getVisionRange()) {
+                if (!(currentState instanceof ChaseState) && !(currentState instanceof AttackState)) {
+                    animal.changeState(new ChaseState(attacker));
+                }
+                return;
+            }
+
+            animal.clearLastAttacker();
+        }
+
         super.apply(animal, world, deltaTime);
     }
 
     @Override
-    public String getName() { return "Defensive Hunter Strategy"; }
+    public String getName() { return "Hunter Strategy"; }
 }

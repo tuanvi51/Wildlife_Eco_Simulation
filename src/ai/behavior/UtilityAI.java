@@ -72,6 +72,9 @@ public class UtilityAI {
     }
 
     private static double calculateSleepScore(Animal animal, String lockedChain) {
+        double hungerRatio = animal.getHunger() / animal.getMaxHunger();
+        double thirstRatio = animal.getThirst() / animal.getMaxThirst();
+        if (hungerRatio >= 0.90 || thirstRatio >= 0.90) return 0;
         if (animal.getEnergy() <= 0 || animal.getStamina() <= 0) return 1000; 
         boolean isResting = "REST_CHAIN".equals(lockedChain);
         if (isResting) {
@@ -150,6 +153,7 @@ public class UtilityAI {
         if (hungerRatio <= 0.05) return 0;
         if (!isEating && hungerRatio < GameConfig.HUNGER_ALERT_LEVEL) return 0;
         
+        if (hungerRatio >= 0.90) return 5000.0 + hungerRatio * 1000.0;
         return hungerRatio * 40;
     }
 
@@ -160,6 +164,7 @@ public class UtilityAI {
         if (thirstRatio <= 0.05) return 0;
         if (!isSeekingWater && thirstRatio < GameConfig.THIRST_ALERT_LEVEL) return 0;
         
+        if (thirstRatio >= 0.90) return 5200.0 + thirstRatio * 1000.0;
         return thirstRatio * 40;
     }
 }

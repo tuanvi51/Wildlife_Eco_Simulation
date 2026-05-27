@@ -188,27 +188,31 @@ public class World {
     }
 
     public boolean isPositionBlocked(Vector2 position, double clearance) {
-    if (position == null) return true;
+        if (position == null) return true;
 
-    if (position.getX() < clearance || position.getX() > width - clearance ||
-        position.getY() < clearance || position.getY() > height - clearance) {
-        return true;
-    }
-
-    for (Lake lake : lakes) {
-        if (lake.blocksMovement() && isTooCloseToShape(position, lake.getShape(), clearance)) {
+        if (position.getX() < clearance || position.getX() > width - clearance ||
+            position.getY() < clearance || position.getY() > height - clearance) {
             return true;
         }
-    }
 
-    for (Rock rock : rocks) {
-        if (rock.blocksMovement() && isTooCloseToShape(position, rock.getShape(), clearance)) {
-            return true;
+        for (Lake lake : lakes) {
+            if (lake.blocksMovement() && isTooCloseToShape(position, lake.getShape(), clearance)) {
+                return true;
+            }
         }
+
+        for (Rock rock : rocks) {
+            if (rock.blocksMovement() && isTooCloseToShape(position, rock.getShape(), clearance)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
-    return false;
-}
+    public boolean canPlaceOnLand(Vector2 position, double visualRadius) {
+        return !isPositionBlocked(position, visualRadius);
+    }
 
     private boolean isTooCloseToShape(Vector2 position, PolygonShape shape, double clearance) {
         if (shape == null) return false;

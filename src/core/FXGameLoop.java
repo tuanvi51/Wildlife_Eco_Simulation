@@ -47,16 +47,16 @@ public class FXGameLoop extends Application {
             Vector2 clickPos = new Vector2(targetX, targetY);
 
             if (e.getButton() == MouseButton.PRIMARY) {
-                double grassClearance = 8;
+                double grassClearance = 14;
 
-                if (!world.isPositionBlocked(clickPos, grassClearance)) {
+                if (world.canPlaceOnLand(clickPos, grassClearance)) {
                     world.addPlant(new Grass("grass-click-" + System.nanoTime(), clickPos));
                 }
 
             } else if (e.getButton() == MouseButton.SECONDARY) {
-                double rockClearance = 16;
+                double rockClearance = 24;
 
-                if (!world.isPositionBlocked(clickPos, rockClearance)) {
+                if (world.canPlaceOnLand(clickPos, rockClearance)) {
                     world.addObstacle(new Rock("rock-click-" + System.nanoTime(), clickPos, null, true));
                 }
             }

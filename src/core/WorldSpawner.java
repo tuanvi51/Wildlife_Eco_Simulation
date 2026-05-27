@@ -28,13 +28,13 @@ public class WorldSpawner {
         world.addTerrainZone(createTerrainZone("zone-mud", TerrainType.MUD, new Vector2(720, 420), 220, 140));
 
         for (int i = 0; i < 40; i++)
-            world.addPlant(new Grass("grass-" + i, getValidLandPosition(60, 880, 60, 580, 8)));
+            world.addPlant(new Grass("grass-" + i, getValidLandPosition(60, 880, 60, 580, 14)));
 
         for (int i = 0; i < 5; i++)
-            world.addPlant(new FruitTree("tree-" + i, getValidLandPosition(100, 780, 120, 460, 22)));
+            world.addPlant(new FruitTree("tree-" + i, getValidLandPosition(100, 780, 120, 460, 52)));
 
         for (int i = 0; i < 8; i++)
-            world.addObstacle(new Rock("rock-" + i, getValidLandPosition(80, 820, 90, 520, 16), null, true));
+            world.addObstacle(new Rock("rock-" + i, getValidLandPosition(80, 820, 90, 520, 24), null, true));
 
         for (int i = 0; i < 6; i++)
             world.addAnimal(new Rabbit("rabbit-" + i, getValidLandPosition(120, 200, 450, 150, 12)));

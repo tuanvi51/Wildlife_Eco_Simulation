@@ -3,6 +3,7 @@ package ai.state;
 import entities.animals.Animal;
 import entities.animals.AnimalState;
 import environment.Lake;
+import geometry.Vector2;
 import world.World;
 import util.GameLogger;
 

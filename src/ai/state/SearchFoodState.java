@@ -24,7 +24,7 @@ public class SearchFoodState implements State {
             Herbivore herb = (Herbivore) animal;
             Optional<Plant> plantOpt = world.findNearestPlant(herb.getPosition());
             
-            if (plantOpt.isPresent() && plantOpt.get().isAlive() && herb.canEatPlant(plantOpt.get())) {
+            if (plantOpt.isPresent() && plantOpt.get().isAlive()) {
                 Plant plant = plantOpt.get();
                 double distance = animal.getPosition().distanceTo(plant.getPosition());
                 

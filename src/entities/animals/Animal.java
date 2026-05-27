@@ -31,11 +31,17 @@ public abstract class Animal extends Entity {
     // HỆ THỐNG TRAITS (ĐẶC ĐIỂM SINH HỌC)
     // ==========================================
     protected boolean isFearless = false; // Bật cờ này cho Voi, Tê giác, Hổ...
+    protected Entity lastAttacker;
     
     // Tự động nhận diện thú ăn thịt mà không cần instanceof lặp lại
     public boolean isPredator() { return this instanceof Carnivore; }
     public boolean isFearless() { return isFearless; }
     public void setFearless(boolean fearless) { this.isFearless = fearless; }
+    public Entity getLastAttacker() { return lastAttacker; }
+    public void clearLastAttacker() { this.lastAttacker = null; }
+    public void rememberAttacker(Entity attacker) {
+        if (attacker != null && attacker != this) this.lastAttacker = attacker;
+    }
     // ==========================================
 
     protected Animal(String id, String name, Vector2 position, double size, double maxHealth, 
@@ -92,7 +98,11 @@ public abstract class Animal extends Entity {
     }
 
     public void wander(World world, double deltaTime) {
-        if (!alive || energy <= 0 || deltaTime <= 0) return;
+        if (!alive || deltaTime <= 0) return;
+        if (energy <= 0) {
+            velocity = new Vector2(0, 0);
+            return;
+        }
         wanderTimer -= deltaTime;
         
         if (wanderTimer <= 0 || wanderDirection.length() == 0) {
@@ -147,9 +157,7 @@ public abstract class Animal extends Entity {
                 Vector2 nextPosition = position.add(velocity.scale(deltaTime));
                 boolean isBlocked = false;
                 
-                for (environment.Lake lake : world.getLakes()) {
-                    boolean isBlocked = world.isPositionBlocked(nextPosition, this.size);
-                }
+                isBlocked = world.isPositionBlocked(nextPosition, this.size);
                 
                 if (!isBlocked) {
                     for (environment.Rock rock : world.getRocks()) {
@@ -193,7 +201,11 @@ public abstract class Animal extends Entity {
     public void recoverStamina(double amount) { this.stamina = Math.min(this.maxStamina, this.stamina + amount); }
     public void increaseEnergy(double amount) { this.rest(amount); }
     public void dealDamageTo(Entity target) {
-        if (target != null && target.isAlive()) target.takeDamage(this.damage);
+        if (target == null || !target.isAlive()) return;
+        if (target instanceof Animal) {
+            ((Animal) target).rememberAttacker(this);
+        }
+        target.takeDamage(this.damage);
     }
 
     // [FIXED] Tích hợp cờ Traits vào Radar
