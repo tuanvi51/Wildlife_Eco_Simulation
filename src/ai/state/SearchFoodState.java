@@ -20,15 +20,15 @@ public class SearchFoodState implements State {
 
     @Override
     public void execute(Animal animal, World world, double deltaTime) {
+        if (animal == null || world == null) return;
+
         if (animal instanceof Herbivore) {
             Herbivore herb = (Herbivore) animal;
-            Optional<Plant> plantOpt = world.findNearestPlant(herb.getPosition());
+            Optional<Plant> plantOpt = world.findNearestVisiblePlant(herb.getPosition(), herb.getVisionRange());
             
             if (plantOpt.isPresent() && plantOpt.get().isAlive()) {
                 Plant plant = plantOpt.get();
                 double distance = animal.getPosition().distanceTo(plant.getPosition());
-                
-                // [FIXED] Ngưỡng ăn = Khoảng cách cắn + Bán kính bụi cỏ
                 double eatThreshold = animal.getInteractDistance() + plant.getSize() * 0.5;
                 
                 if (distance <= eatThreshold) {
@@ -37,7 +37,9 @@ public class SearchFoodState implements State {
                     animal.moveToward(plant.getPosition(), world, deltaTime);
                 }
             } else {
-                animal.changeState(new WanderState());
+                // Không được biết đồ ăn toàn map. Khi đói/đói nguy hiểm thì panic-wander
+                // để quét bằng vision liên tục, thay vì đứng yên hoặc lock target vô hình.
+                animal.wander(world, deltaTime);
             }
         } 
         else if (animal instanceof Carnivore) {
@@ -51,28 +53,26 @@ public class SearchFoodState implements State {
                 
                 if (distance <= eatThreshold) {
                     animal.changeState(new EatingState(corpse));
-                } else {
+                } else if (distance <= hunter.getVisionRange()) {
                     hunter.moveToward(corpse.getPosition(), world, deltaTime);
+                } else {
+                    animal.wander(world, deltaTime);
                 }
                 return;
             }
 
-            Optional<Herbivore> preyOpt = world.findNearestPrey(hunter.getPosition());
+            Optional<Herbivore> preyOpt = world.findNearestVisiblePrey(hunter.getPosition(), hunter.getVisionRange());
             if (preyOpt.isPresent() && preyOpt.get().isAlive()) {
                 Entity prey = preyOpt.get();
                 double distance = hunter.getPosition().distanceTo(prey.getPosition());
                 
-                if (distance <= hunter.getVisionRange()) {
-                    if (distance <= hunter.getChaseRange()) {
-                        animal.changeState(new ChaseState(prey));
-                    } else {
-                        hunter.moveToward(prey.getPosition(), world, deltaTime);
-                    }
+                if (distance <= hunter.getChaseRange()) {
+                    animal.changeState(new ChaseState(prey));
                 } else {
-                    animal.changeState(new WanderState());
+                    hunter.moveToward(prey.getPosition(), world, deltaTime);
                 }
             } else {
-                animal.changeState(new WanderState());
+                animal.wander(world, deltaTime);
             }
         }
     }

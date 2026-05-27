@@ -45,7 +45,7 @@ public abstract class BaseStrategy implements SurvivalStrategy {
             case FLEE_DANGER:
                 lockedChain = "FLEE_CHAIN"; 
                 if (!isStateInChain(currentState, "FLEE_CHAIN")) {
-                    Optional<Carnivore> predatorOpt = world.findNearestPredator(animal.getPosition());
+                    Optional<Carnivore> predatorOpt = world.findNearestVisiblePredator(animal.getPosition(), animal.getVisionRange());
                     if (predatorOpt.isPresent()) {
                         animal.changeState(new FleeState(predatorOpt.get()));
                     }

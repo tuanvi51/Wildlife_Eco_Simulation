@@ -61,7 +61,7 @@ public class UtilityAI {
     private static double calculateFleeScore(Animal animal, World world, String lockedChain) {
         if (animal.isPredator() || animal.isFearless()) return 0; 
         
-        Optional<Carnivore> predatorOpt = world.findNearestPredator(animal.getPosition());
+        Optional<Carnivore> predatorOpt = world.findNearestVisiblePredator(animal.getPosition(), animal.getVisionRange());
         if (predatorOpt.isPresent()) {
             double distance = animal.getPosition().distanceTo(predatorOpt.get().getPosition());
             boolean isFleeing = "FLEE_CHAIN".equals(lockedChain);
@@ -92,7 +92,7 @@ public class UtilityAI {
         if (thirstRatio <= 0.05) return 0; 
         if (!isDrinking && thirstRatio < GameConfig.THIRST_ALERT_LEVEL) return 0;
         
-        Optional<Lake> lakeOpt = world.findNearestLake(animal.getPosition());
+        Optional<Lake> lakeOpt = world.findNearestVisibleLake(animal.getPosition(), animal.getVisionRange());
         if (lakeOpt.isPresent() && lakeOpt.get().canDrinkFrom(animal.getPosition(), 5.0)) return thirstRatio * 100;
         return 0;
     }
@@ -105,7 +105,7 @@ public class UtilityAI {
         if (!isEating && hungerRatio < GameConfig.HUNGER_ALERT_LEVEL) return 0; 
         
         if (!animal.isPredator() && animal instanceof Herbivore) {
-            Optional<Plant> plantOpt = world.findNearestPlant(animal.getPosition());
+            Optional<Plant> plantOpt = world.findNearestVisiblePlant(animal.getPosition(), animal.getVisionRange());
             if (plantOpt.isPresent()) {
                 Plant plant = plantOpt.get();
                 double distance = animal.getPosition().distanceTo(plant.getPosition());
@@ -138,7 +138,7 @@ public class UtilityAI {
         if (hungerRatio <= 0.05) return 0;
         if (!isEating && hungerRatio < GameConfig.HUNGER_ALERT_LEVEL) return 0;
         
-        Optional<Herbivore> preyOpt = world.findNearestPrey(animal.getPosition());
+        Optional<Herbivore> preyOpt = world.findNearestVisiblePrey(animal.getPosition(), animal.getVisionRange());
         if (preyOpt.isPresent()) {
             double distance = animal.getPosition().distanceTo(preyOpt.get().getPosition());
             if (distance <= animal.getVisionRange()) return hungerRatio * 80;

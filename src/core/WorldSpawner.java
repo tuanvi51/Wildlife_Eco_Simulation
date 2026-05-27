@@ -37,16 +37,16 @@ public class WorldSpawner {
             world.addObstacle(new Rock("rock-" + i, getValidLandPosition(80, 820, 90, 520, 24), null, true));
 
         for (int i = 0; i < 6; i++)
-            world.addAnimal(new Rabbit("rabbit-" + i, getValidLandPosition(120, 200, 450, 150, 12)));
+            world.addAnimal(new Rabbit("rabbit-" + i, getValidLandPosition(120, 200, 450, 150, 22)));
 
         for (int i = 0; i < 4; i++)
-            world.addAnimal(new Deer("deer-" + i, getValidLandPosition(200, 150, 250, 150, 22)));
+            world.addAnimal(new Deer("deer-" + i, getValidLandPosition(200, 150, 250, 150, 34)));
 
         for (int i = 0; i < 2; i++)
-            world.addAnimal(new Wolf("wolf-" + i, getValidLandPosition(450, 150, 100, 100, 26)));
+            world.addAnimal(new Wolf("wolf-" + i, getValidLandPosition(450, 150, 100, 100, 38)));
 
         for (int i = 0; i < 2; i++)
-            world.addAnimal(new Elephant("elephant-" + i, getValidLandPosition(700, 150, 200, 150, 45)));
+            world.addAnimal(new Elephant("elephant-" + i, getValidLandPosition(700, 150, 200, 150, 58)));
     }
 
     // Hàm check bound nội bộ

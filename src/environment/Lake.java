@@ -38,6 +38,32 @@ public class Lake extends EnvironmentObject {
         return waterAmount <= 0;
     }
     
+
+    public double distanceToShore(Vector2 from) {
+        if (from == null || shape == null || shape.getPoints().isEmpty()) {
+            return Double.MAX_VALUE;
+        }
+
+        if (contains(from)) {
+            return 0.0;
+        }
+
+        double bestDist = Double.MAX_VALUE;
+        java.util.List<Vector2> points = shape.getPoints();
+
+        for (int i = 0; i < points.size(); i++) {
+            Vector2 a = points.get(i);
+            Vector2 b = points.get((i + 1) % points.size());
+            double dist = GeometryUtils.distancePointToSegment(from, a, b);
+
+            if (dist < bestDist) {
+                bestDist = dist;
+            }
+        }
+
+        return bestDist;
+    }
+
     public boolean canDrinkFrom(Vector2 animalPos, double range) {
         if (animalPos == null || range < 0 || isDry()) return false;
 

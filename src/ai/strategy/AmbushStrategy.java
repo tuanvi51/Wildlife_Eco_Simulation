@@ -19,7 +19,7 @@ public class AmbushStrategy extends BaseStrategy {
     public void apply(Animal animal, World world, double deltaTime) {
         if (animal == null || world == null || !animal.isAlive()) return;
 
-        Optional<Herbivore> preyOpt = world.findNearestPrey(animal.getPosition());
+        Optional<Herbivore> preyOpt = world.findNearestVisiblePrey(animal.getPosition(), animal.getVisionRange());
         
         if (preyOpt.isPresent()) {
             Herbivore prey = preyOpt.get();

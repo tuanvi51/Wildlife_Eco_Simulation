@@ -98,28 +98,42 @@ public class World {
     }
     
     public Optional<Herbivore> findNearestPrey(Vector2 position) {
-        if (position == null) return Optional.empty();
-        List<Entity> nearby = spatialGrid.queryRadius(position, MAX_VISION_RADIUS);
+        return findNearestVisiblePrey(position, MAX_VISION_RADIUS);
+    }
+
+    public Optional<Herbivore> findNearestVisiblePrey(Vector2 position, double visionRange) {
+        if (position == null || visionRange <= 0) return Optional.empty();
+        List<Entity> nearby = spatialGrid.queryRadius(position, visionRange);
         Herbivore nearest = null;
         double nearestDistance = Double.MAX_VALUE;
         for (Entity entity : nearby) {
             if (entity instanceof Herbivore && entity.isAlive()) {
                 double distance = position.distanceTo(entity.getPosition());
-                if (distance < nearestDistance) { nearestDistance = distance; nearest = (Herbivore) entity; }
+                if (distance <= visionRange && distance < nearestDistance) {
+                    nearestDistance = distance;
+                    nearest = (Herbivore) entity;
+                }
             }
         }
         return Optional.ofNullable(nearest);
     }
 
     public Optional<Carnivore> findNearestPredator(Vector2 position) {
-        if (position == null) return Optional.empty();
-        List<Entity> nearby = spatialGrid.queryRadius(position, MAX_VISION_RADIUS);
+        return findNearestVisiblePredator(position, MAX_VISION_RADIUS);
+    }
+
+    public Optional<Carnivore> findNearestVisiblePredator(Vector2 position, double visionRange) {
+        if (position == null || visionRange <= 0) return Optional.empty();
+        List<Entity> nearby = spatialGrid.queryRadius(position, visionRange);
         Carnivore nearest = null;
         double nearestDistance = Double.MAX_VALUE;
         for (Entity entity : nearby) {
             if (entity instanceof Carnivore && entity.isAlive()) {
                 double distance = position.distanceTo(entity.getPosition());
-                if (distance < nearestDistance) { nearestDistance = distance; nearest = (Carnivore) entity; }
+                if (distance <= visionRange && distance < nearestDistance) {
+                    nearestDistance = distance;
+                    nearest = (Carnivore) entity;
+                }
             }
         }
         return Optional.ofNullable(nearest);
@@ -151,8 +165,24 @@ public class World {
         Lake nearest = null;
         double nearestDistance = Double.MAX_VALUE;
         for (Lake lake : lakes) {
+            if (lake.isDry()) continue;
             double distance = position.distanceTo(lake.getPosition());
             if (distance < nearestDistance) { nearestDistance = distance; nearest = lake; }
+        }
+        return Optional.ofNullable(nearest);
+    }
+
+    public Optional<Lake> findNearestVisibleLake(Vector2 position, double visionRange) {
+        if (position == null || visionRange <= 0) return Optional.empty();
+        Lake nearest = null;
+        double nearestDistance = Double.MAX_VALUE;
+        for (Lake lake : lakes) {
+            if (lake.isDry()) continue;
+            double distance = lake.distanceToShore(position);
+            if (distance <= visionRange && distance < nearestDistance) {
+                nearestDistance = distance;
+                nearest = lake;
+            }
         }
         return Optional.ofNullable(nearest);
     }
@@ -168,8 +198,30 @@ public class World {
         }
         return Optional.ofNullable(nearest);
     }
+
+    public Optional<Plant> findNearestVisiblePlant(Vector2 position, double visionRange) {
+        if (position == null || visionRange <= 0) return Optional.empty();
+        Plant nearest = null;
+        double nearestDistance = Double.MAX_VALUE;
+        for (Plant plant : plants) {
+            if (!plant.isAlive()) continue;
+            double distance = position.distanceTo(plant.getPosition());
+            if (distance <= visionRange && distance < nearestDistance) {
+                nearestDistance = distance;
+                nearest = plant;
+            }
+        }
+        return Optional.ofNullable(nearest);
+    }
     
-    public void addAnimal(Animal animal) { if (animal != null) animals.add(animal); }
+    public void addAnimal(Animal animal) {
+        if (animal == null) return;
+        double clearance = animal.getSize() + 10.0;
+        if (!canPlaceOnLand(animal.getPosition(), clearance)) {
+            return;
+        }
+        animals.add(animal);
+    }
     public void addPlant(Plant plant) { if (plant != null) plants.add(plant); }
     public void addLake(Lake lake) { if (lake != null) lakes.add(lake); }
     public void addObstacle(Rock rock) { if (rock != null) rocks.add(rock); }

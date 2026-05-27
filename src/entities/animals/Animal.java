@@ -5,10 +5,12 @@ import ai.state.State;
 import ai.state.WanderState;
 import ai.state.DeadState;
 import entities.Entity;
+import environment.Lake;
 import geometry.Vector2;
 import world.World;
 import config.GameConfig;
 import util.GameLogger;
+import java.util.Optional;
 import java.util.Random;
 
 public abstract class Animal extends Entity {
@@ -26,6 +28,7 @@ public abstract class Animal extends Entity {
     protected Vector2 wanderDirection;
     protected double wanderTimer;
     protected Random random;
+    protected Vector2 knownWaterPosition;
 
     // ==========================================
     // HỆ THỐNG TRAITS (ĐẶC ĐIỂM SINH HỌC)
@@ -41,6 +44,25 @@ public abstract class Animal extends Entity {
     public void clearLastAttacker() { this.lastAttacker = null; }
     public void rememberAttacker(Entity attacker) {
         if (attacker != null && attacker != this) this.lastAttacker = attacker;
+    }
+
+    public Vector2 getKnownWaterPosition() { return knownWaterPosition; }
+    public void clearKnownWaterPosition() { this.knownWaterPosition = null; }
+    public void rememberWaterPosition(Vector2 position) {
+        if (position != null) this.knownWaterPosition = position;
+    }
+
+    public void scanVisibleWater(World world) {
+        if (world == null || position == null) return;
+        Optional<Lake> lakeOpt = world.findNearestVisibleLake(position, visionRange);
+        if (lakeOpt.isPresent()) {
+            Lake lake = lakeOpt.get();
+            rememberWaterPosition(lake.getNearestShorePoint(position));
+        }
+    }
+
+    public boolean isSurvivalEmergency() {
+        return hunger >= maxHunger * 0.90 || thirst >= maxThirst * 0.90;
     }
     // ==========================================
 
@@ -99,29 +121,38 @@ public abstract class Animal extends Entity {
 
     public void wander(World world, double deltaTime) {
         if (!alive || deltaTime <= 0) return;
-        if (energy <= 0) {
+
+        boolean emergency = isSurvivalEmergency();
+        if (energy <= 0 && !emergency) {
             velocity = new Vector2(0, 0);
             return;
         }
+
         wanderTimer -= deltaTime;
         
         if (wanderTimer <= 0 || wanderDirection.length() == 0) {
             double angle = random.nextDouble() * Math.PI * 2.0;
             wanderDirection = new Vector2(Math.cos(angle), Math.sin(angle));
-            wanderTimer = 1.0 + random.nextDouble() * 2.0;
+            wanderTimer = emergency
+                ? 0.35 + random.nextDouble() * 0.55
+                : 1.0 + random.nextDouble() * 2.0;
         }
         this.state = AnimalState.WANDERING;
         
         if (world != null) {
             double terrainModifier = world.getTerrainModifierAt(position);
-            double targetSpeed = speed * GameConfig.WANDER_SPEED_MULTIPLIER * terrainModifier;
-            Vector2 virtualTarget = position.add(wanderDirection.scale(50.0));
+            double panicMultiplier = emergency ? 1.35 : 1.0;
+            double targetSpeed = speed * GameConfig.WANDER_SPEED_MULTIPLIER * panicMultiplier * terrainModifier;
+            Vector2 virtualTarget = position.add(wanderDirection.scale(emergency ? 90.0 : 50.0));
             Vector2 steer = ai.behavior.SteeringBehaviors.seek(this.position, virtualTarget, targetSpeed, this.velocity);
             applySteeringForce(steer, world, targetSpeed, deltaTime);
         } else {
-            velocity = wanderDirection.scale(speed * GameConfig.WANDER_SPEED_MULTIPLIER);
+            double panicMultiplier = emergency ? 1.35 : 1.0;
+            velocity = wanderDirection.scale(speed * GameConfig.WANDER_SPEED_MULTIPLIER * panicMultiplier);
         }
-        energy = Math.max(0, energy - deltaTime * GameConfig.ENERGY_DECAY_RATE);
+
+        double decay = emergency ? GameConfig.ENERGY_DECAY_RATE * 1.8 : GameConfig.ENERGY_DECAY_RATE;
+        energy = Math.max(0, energy - deltaTime * decay);
     }
 
     public void changeState(State newState) {
@@ -149,6 +180,7 @@ public abstract class Animal extends Entity {
             if (stamina < maxStamina) stamina += deltaTime * 2.0;
 
             if (hunger > maxHunger * 0.95 || thirst > maxThirst * 0.95) takeDamage(deltaTime * 0.5);
+            scanVisibleWater(world);
             
             if (strategy != null) strategy.apply(this, world, deltaTime);
             if (currentState != null) currentState.execute(this, world, deltaTime);
@@ -211,12 +243,12 @@ public abstract class Animal extends Entity {
     // [FIXED] Tích hợp cờ Traits vào Radar
     public boolean detectsPredator(World world) {
         if (world == null || this.isPredator() || this.isFearless()) return false;
-        return world.findNearestPredator(this.position).isPresent();
+        return world.findNearestVisiblePredator(this.position, this.visionRange).isPresent();
     }
 
     public Carnivore getNearestPredator(World world) {
         if (world == null || this.isPredator() || this.isFearless()) return null;
-        return world.findNearestPredator(this.position).orElse(null);
+        return world.findNearestVisiblePredator(this.position, this.visionRange).orElse(null);
     }
 
     public boolean canDetect(Entity entity) {
