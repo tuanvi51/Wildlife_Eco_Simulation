@@ -27,7 +27,7 @@ public class HunterStrategy extends BaseStrategy {
         // [PREDATOR HUNTING]
         // Sói đói thì CHỦ ĐỘNG săn Herbivore. Không cần Herbivore đánh trước.
         double hungerRatio = animal.getHunger() / animal.getMaxHunger();
-        if (hungerRatio >= GameConfig.HUNGER_ALERT_LEVEL) {
+        if (hungerRatio >= 0.45) {
             Optional<Herbivore> preyOpt = world.findBestVisiblePreyFor(animal);
             if (preyOpt.isPresent() && preyOpt.get().isAlive()) {
                 Herbivore prey = preyOpt.get();

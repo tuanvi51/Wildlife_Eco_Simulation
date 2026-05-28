@@ -23,7 +23,7 @@ public class UtilityAI {
     public static UtilityScore evaluateActions(Animal animal, World world, String lockedChain) {
         if (animal == null || world == null) return new UtilityScore(Action.WANDER, 0);
 
-        double sleepScore     = calculateSleepScore(animal, lockedChain);
+        double sleepScore     = calculateSleepScore(animal, world, lockedChain);
         double drinkScore     = calculateDrinkScore(animal, world, lockedChain);
         double eatScore       = calculateEatScore(animal, world, lockedChain);
         double fleeScore      = calculateFleeScore(animal, world, lockedChain);
@@ -71,10 +71,11 @@ public class UtilityAI {
         return 0;
     }
 
-    private static double calculateSleepScore(Animal animal, String lockedChain) {
+    private static double calculateSleepScore(Animal animal, World world, String lockedChain) {
         double hungerRatio = animal.getHunger() / animal.getMaxHunger();
         double thirstRatio = animal.getThirst() / animal.getMaxThirst();
         if (hungerRatio >= 0.90 || thirstRatio >= 0.90) return 0;
+        if (animal.isPredator() && hungerRatio >= 0.45 && world.findBestVisiblePreyFor(animal).isPresent()) return 0;
         if (animal.getEnergy() <= 0 || animal.getStamina() <= 0) return 1000;
         boolean isResting = "REST_CHAIN".equals(lockedChain);
         if (isResting) {
@@ -117,7 +118,7 @@ public class UtilityAI {
                 }
             }
         } else if (animal.isPredator()) {
-            Optional<DeadAnimal> corpseOpt = world.findNearestCorpse(animal.getPosition());
+            Optional<DeadAnimal> corpseOpt = world.findNearestVisibleCorpse(animal.getPosition(), animal.getVisionRange());
             if (corpseOpt.isPresent()) {
                 DeadAnimal corpse = corpseOpt.get();
                 double distance = animal.getPosition().distanceTo(corpse.getPosition());
@@ -136,7 +137,7 @@ public class UtilityAI {
         boolean isEating = "FOOD_CHAIN".equals(lockedChain);
 
         if (hungerRatio <= 0.05) return 0;
-        if (!isEating && hungerRatio < GameConfig.HUNGER_ALERT_LEVEL) return 0;
+        if (!isEating && hungerRatio < 0.45) return 0;
 
         Optional<Herbivore> preyOpt = world.findBestVisiblePreyFor(animal);
         if (preyOpt.isPresent()) {
@@ -151,7 +152,7 @@ public class UtilityAI {
         boolean isEating = "FOOD_CHAIN".equals(lockedChain);
 
         if (hungerRatio <= 0.05) return 0;
-        if (!isEating && hungerRatio < GameConfig.HUNGER_ALERT_LEVEL) return 0;
+        if (!isEating && hungerRatio < (animal.isPredator() ? 0.45 : GameConfig.HUNGER_ALERT_LEVEL)) return 0;
 
         if (hungerRatio >= 0.90) return 5000.0 + hungerRatio * 1000.0;
         return hungerRatio * 40;

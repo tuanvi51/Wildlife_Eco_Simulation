@@ -4,6 +4,7 @@ import entities.animals.*;
 import entities.plants.Plant;
 import environment.Lake;
 import environment.Rock;
+import environment.TerrainType;
 import environment.TerrainZone;
 import geometry.PolygonShape;
 import geometry.Vector2;
@@ -19,11 +20,16 @@ import java.util.Map;
 
 public class FXRenderer {
 
-    private static final Color BG_COLOR = Color.rgb(92, 148, 76);
-    private static final Color FOREST_COLOR = Color.rgb(38, 84, 40, 0.5);
-    private static final Color MUD_COLOR = Color.rgb(104, 70, 44, 0.43);
+    private static final Color BG_COLOR = Color.rgb(91, 151, 73);
+    private static final Color GRASS_PATTERN = Color.rgb(118, 176, 83, 0.22);
+    private static final Color FOREST_COLOR = Color.rgb(20, 76, 34, 0.72);
+    private static final Color FOREST_STROKE = Color.rgb(9, 46, 20, 0.9);
+    private static final Color MUD_COLOR = Color.rgb(129, 83, 45, 0.68);
+    private static final Color MUD_STROKE = Color.rgb(83, 49, 24, 0.95);
+    private static final Color WATER_ZONE_COLOR = Color.rgb(45, 113, 139, 0.26);
+    private static final Color WATER_ZONE_STROKE = Color.rgb(61, 141, 170, 0.65);
     private static final Color LAKE_FILL = Color.rgb(19, 86, 104);
-    private static final Color LAKE_STROKE = Color.rgb(103, 182, 199, 0.47);
+    private static final Color LAKE_STROKE = Color.rgb(103, 182, 199, 0.74);
     private static final Color ROCK_FILL = Color.rgb(84, 89, 79);
     private static final Color ROCK_STROKE = Color.rgb(111, 118, 104);
     private static final Color DEFAULT_ANIMAL_COLOR = Color.WHITE;
@@ -87,9 +93,13 @@ public class FXRenderer {
         gc.save();
         gc.scale(currentScale, currentScale);
 
+        drawGrassBasePattern(world);
+
         for (TerrainZone zone : world.getTerrainZones()) {
-            Color fill = zone.getTerrainType() == environment.TerrainType.FOREST ? FOREST_COLOR : MUD_COLOR;
-            drawPolygon(zone.getShape(), fill, null, 0);
+            drawTerrainZone(zone);
+        }
+        for (TerrainZone zone : world.getTerrainZones()) {
+            drawTerrainLabel(zone);
         }
         for (Lake lake : world.getLakes()) {
             drawPolygon(lake.getShape(), LAKE_FILL, LAKE_STROKE, 4);
@@ -99,14 +109,17 @@ public class FXRenderer {
             Vector2 pos = plant.getPosition();
             double size = plant.getSize() + (plant.getGrowth() / plant.getMaxGrowth() * plant.getSize());
             if (plant.getName().equals("FruitTree")) {
-                gc.setFill(Color.rgb(126, 81, 42));
+                gc.setFill(Color.rgb(96, 60, 30));
                 gc.fillRect(pos.getX() - 8, pos.getY() - 18, 16, 18);
-                gc.setFill(Color.rgb(36, 87, 36));
-                gc.fillOval(pos.getX() - 24, pos.getY() - 44, 48, 40);
+                gc.setFill(Color.rgb(24, 77, 31));
+                gc.fillOval(pos.getX() - 26, pos.getY() - 46, 52, 43);
+                gc.setStroke(Color.rgb(11, 52, 20, 0.7));
+                gc.setLineWidth(1.4);
+                gc.strokeOval(pos.getX() - 26, pos.getY() - 46, 52, 43);
                 gc.setFill(Color.rgb(223, 120, 92));
                 gc.fillOval(pos.getX() - 10, pos.getY() - 34, 12, 12);
             } else {
-                gc.setFill(Color.rgb(100, 172, 65));
+                gc.setFill(Color.rgb(105, 184, 70));
                 gc.fillOval(pos.getX() - size * 0.5, pos.getY() - size * 0.5, size, size);
             }
         }
@@ -152,6 +165,71 @@ public class FXRenderer {
 
         if (showDebug) drawDebugHud(world);
         drawSelectedAnimalHud();
+    }
+
+    private void drawGrassBasePattern(World world) {
+        gc.setStroke(GRASS_PATTERN);
+        gc.setLineWidth(1.0);
+        for (int x = 18; x < world.getWidth(); x += 34) {
+            for (int y = 20; y < world.getHeight(); y += 30) {
+                gc.strokeLine(x, y, x + 4, y - 6);
+                gc.strokeLine(x + 4, y, x + 8, y - 5);
+            }
+        }
+    }
+
+    private void drawTerrainZone(TerrainZone zone) {
+        if (zone == null || zone.getShape() == null) return;
+
+        if (zone.getTerrainType() == TerrainType.FOREST) {
+            drawPolygon(zone.getShape(), FOREST_COLOR, FOREST_STROKE, 3);
+            drawForestTexture(zone);
+        } else if (zone.getTerrainType() == TerrainType.MUD) {
+            drawPolygon(zone.getShape(), MUD_COLOR, MUD_STROKE, 3);
+            drawMudTexture(zone);
+        } else if (zone.getTerrainType() == TerrainType.WATER) {
+            drawPolygon(zone.getShape(), WATER_ZONE_COLOR, WATER_ZONE_STROKE, 2);
+        } else {
+            drawPolygon(zone.getShape(), Color.rgb(117, 171, 77, 0.22), Color.rgb(82, 128, 55, 0.35), 1.5);
+        }
+    }
+
+    private void drawForestTexture(TerrainZone zone) {
+        gc.setFill(Color.rgb(10, 48, 19, 0.32));
+        Vector2 c = zone.getPosition();
+        for (int i = 0; i < 18; i++) {
+            double angle = i * 2.399;
+            double r = 18 + (i % 5) * 22;
+            double x = c.getX() + Math.cos(angle) * r;
+            double y = c.getY() + Math.sin(angle) * r * 0.66;
+            if (zone.contains(new Vector2(x, y))) {
+                gc.fillOval(x - 5, y - 5, 10, 10);
+            }
+        }
+    }
+
+    private void drawMudTexture(TerrainZone zone) {
+        gc.setStroke(Color.rgb(78, 45, 22, 0.28));
+        gc.setLineWidth(2.0);
+        Vector2 c = zone.getPosition();
+        for (int i = 0; i < 10; i++) {
+            double x = c.getX() - 90 + i * 20;
+            double y = c.getY() - 32 + (i % 3) * 26;
+            if (zone.contains(new Vector2(x, y))) {
+                gc.strokeLine(x, y, x + 22, y + 7);
+            }
+        }
+    }
+
+    private void drawTerrainLabel(TerrainZone zone) {
+        if (zone == null || zone.getTerrainType() == null) return;
+        String label = zone.getTerrainType().name();
+        Vector2 pos = zone.getPosition();
+        gc.setFont(Font.font("Consolas", FontWeight.BOLD, 14));
+        gc.setFill(Color.rgb(0, 0, 0, 0.35));
+        gc.fillRoundRect(pos.getX() - 38, pos.getY() - 14, 76, 22, 8, 8);
+        gc.setFill(Color.rgb(255, 255, 255, 0.82));
+        gc.fillText(label, pos.getX() - 30, pos.getY() + 2);
     }
 
     private void drawDebugHud(World world) {

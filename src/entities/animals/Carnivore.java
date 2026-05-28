@@ -21,7 +21,8 @@ public abstract class Carnivore extends Animal {
 
     // [FIXED] Code đã gọn gàng hơn 50% nhờ kế thừa hàm applySteeringForce
     public void chase(Vector2 preyPosition, World world, double deltaTime) {
-        if (preyPosition == null || !alive || energy <= 0 || deltaTime <= 0) return;
+        if (preyPosition == null || !alive || deltaTime <= 0) return;
+        if (energy <= 0 && hunger < maxHunger * 0.70) return;
         if (!canDetectPrey(preyPosition)) return;
 
         state = AnimalState.CHASING;

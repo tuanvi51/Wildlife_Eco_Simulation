@@ -209,14 +209,18 @@ public abstract class Animal extends Entity {
         Vector2 xOnly = new Vector2(position.getX() + delta.getX(), position.getY());
         if (canMoveTo(world, xOnly, clearance)) {
             position = xOnly;
-            velocity = new Vector2(velocity.getX(), 0);
+            velocity = new Vector2(velocity.getX(), velocity.getY() * 0.25);
             return;
         }
 
         Vector2 yOnly = new Vector2(position.getX(), position.getY() + delta.getY());
         if (canMoveTo(world, yOnly, clearance)) {
             position = yOnly;
-            velocity = new Vector2(0, velocity.getY());
+            velocity = new Vector2(velocity.getX() * 0.25, velocity.getY());
+            return;
+        }
+
+        if (tryEscapeProbe(world, clearance)) {
             return;
         }
 
@@ -228,11 +232,41 @@ public abstract class Animal extends Entity {
         Vector2 inward = center.subtract(position).normalize();
         if (inward.length() > 0) {
             wanderDirection = inward;
-            velocity = inward.scale(Math.min(speed, Math.max(20.0, velocity.length() * 0.5)));
+            velocity = inward.scale(Math.min(speed, Math.max(24.0, velocity.length() * 0.65)));
         } else {
             velocity = new Vector2(0, 0);
         }
         wanderTimer = 0;
+    }
+
+    private boolean tryEscapeProbe(World world, double clearance) {
+        double probeDistance = Math.max(10.0, clearance * 0.85);
+        Vector2 bestCandidate = null;
+        Vector2 bestDirection = null;
+        double bestScore = Double.MAX_VALUE;
+
+        for (int i = 0; i < 16; i++) {
+            double angle = (Math.PI * 2.0 * i) / 16.0;
+            Vector2 dir = new Vector2(Math.cos(angle), Math.sin(angle));
+            Vector2 candidate = position.add(dir.scale(probeDistance));
+            if (!canMoveTo(world, candidate, clearance)) continue;
+
+            double score = velocity.length() > 0 ? dir.distanceTo(velocity.normalize()) : 0.0;
+            if (score < bestScore) {
+                bestScore = score;
+                bestCandidate = candidate;
+                bestDirection = dir;
+            }
+        }
+
+        if (bestCandidate != null) {
+            position = bestCandidate;
+            wanderDirection = bestDirection;
+            velocity = bestDirection.scale(Math.min(speed, Math.max(24.0, velocity.length() * 0.7)));
+            wanderTimer = 0;
+            return true;
+        }
+        return false;
     }
 
     private boolean canMoveTo(World world, Vector2 candidate, double clearance) {
@@ -243,10 +277,39 @@ public abstract class Animal extends Entity {
         if (world != null) {
             Vector2 avoidForce = ai.behavior.SteeringBehaviors.obstacleAvoidance(this.position, this.velocity, this.visionRange * 0.4, world);
             if (avoidForce.length() > 0) steerForce = steerForce.add(avoidForce.scale(1.8));
+
+            Vector2 separationForce = calculateLocalSeparationForce(world);
+            if (separationForce.length() > 0) steerForce = steerForce.add(separationForce.scale(2.2));
         }
 
         this.velocity = this.velocity.add(steerForce.scale(deltaTime * 12.0));
         if (this.velocity.length() > maxSpeed) this.velocity = this.velocity.normalize().scale(maxSpeed);
+    }
+
+    private Vector2 calculateLocalSeparationForce(World world) {
+        Vector2 force = new Vector2(0, 0);
+        double animalRange = Math.max(18.0, this.getBodyRadius() + 18.0);
+
+        for (Animal other : world.getAnimals()) {
+            if (other == this || !other.isAlive()) continue;
+            double desiredDistance = this.getBodyRadius() + other.getBodyRadius() + 10.0;
+            double distance = this.position.distanceTo(other.getPosition());
+            if (distance <= 0 || distance > Math.max(animalRange, desiredDistance)) continue;
+            Vector2 away = this.position.subtract(other.getPosition()).normalize();
+            double strength = (desiredDistance - distance) / desiredDistance;
+            force = force.add(away.scale(Math.max(0, strength)));
+        }
+
+        for (environment.Rock rock : world.getRocks()) {
+            double desiredDistance = this.getBodyRadius() + rock.getSize() + 8.0;
+            double distance = this.position.distanceTo(rock.getPosition());
+            if (distance <= 0 || distance > desiredDistance) continue;
+            Vector2 away = this.position.subtract(rock.getPosition()).normalize();
+            double strength = (desiredDistance - distance) / desiredDistance;
+            force = force.add(away.scale(Math.max(0, strength) * 1.4));
+        }
+
+        return force;
     }
 
     public void moveToward(Vector2 target, World world, double deltaTime) {

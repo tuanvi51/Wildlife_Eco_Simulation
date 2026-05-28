@@ -181,6 +181,21 @@ public class World {
         return Optional.ofNullable(nearest);
     }
 
+    public Optional<DeadAnimal> findNearestVisibleCorpse(Vector2 position, double visionRange) {
+        if (position == null || visionRange <= 0) return Optional.empty();
+        DeadAnimal nearest = null;
+        double nearestDistance = Double.MAX_VALUE;
+        for (DeadAnimal corpse : corpses) {
+            if (!corpse.isEdible()) continue;
+            double distance = position.distanceTo(corpse.getPosition());
+            if (distance <= visionRange && distance < nearestDistance) {
+                nearestDistance = distance;
+                nearest = corpse;
+            }
+        }
+        return Optional.ofNullable(nearest);
+    }
+
     public DeadAnimal getCorpseOf(Entity entity) {
         if (entity == null) return null;
         String targetId = entity.getId() + "_corpse";

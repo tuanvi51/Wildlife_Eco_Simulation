@@ -44,7 +44,7 @@ public class SearchFoodState implements State {
         }
         else if (animal instanceof Carnivore) {
             Carnivore hunter = (Carnivore) animal;
-            Optional<DeadAnimal> corpseOpt = world.findNearestCorpse(hunter.getPosition());
+            Optional<DeadAnimal> corpseOpt = world.findNearestVisibleCorpse(hunter.getPosition(), hunter.getVisionRange());
 
             if (corpseOpt.isPresent() && corpseOpt.get().isEdible()) {
                 DeadAnimal corpse = corpseOpt.get();
@@ -66,7 +66,7 @@ public class SearchFoodState implements State {
                 Entity prey = preyOpt.get();
                 double distance = hunter.getPosition().distanceTo(prey.getPosition());
 
-                if (distance <= hunter.getChaseRange()) {
+                if (distance <= hunter.getVisionRange()) {
                     animal.changeState(new ChaseState(prey));
                 } else {
                     hunter.moveToward(prey.getPosition(), world, deltaTime);
