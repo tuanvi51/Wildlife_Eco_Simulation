@@ -1,6 +1,0 @@
-{
-    "java.debug.settings.onBuildFailureProceed": true,
-    "java.project.referencedLibraries": [
-        "D:\\sv_it\\kiencode\\oop\\javafx-sdk-25.0.3\\lib\\*.jar"
-    ]
-}
