@@ -47,7 +47,7 @@ Chi tiết từng package nằm trong các file `README.md` bên trong `src/...`
 
 1. Vào trang Gluon JavaFX: https://gluonhq.com/products/javafx/
 2. Tải bản **JavaFX SDK** đúng OS.
-3. Giải nén vào thư mục dễ nhớ, ví dụ:
+3. Giải nén vào thư mục dễ nhớ, ví dụ của t:
 
 ```text
 D:/sv_it/kiencode/oop/javafx-sdk-25.0.3
@@ -97,21 +97,19 @@ Tạo file `.vscode/launch.json`:
 }
 ```
 
-Nếu JavaFX nằm ở đường dẫn khác, sửa toàn bộ `D:/sv_it/kiencode/oop/javafx-sdk-25.0.3/lib` thành đường dẫn máy của bạn.
+Nếu JavaFX nằm ở đường dẫn khác, sửa toàn bộ `D:/sv_it/kiencode/oop/javafx-sdk-25.0.3/lib` thành đường dẫn máy của mày.
 
 ## Build và chạy bằng PowerShell
 
-Đứng tại root project:
+Đứng tại root project, ví dụ của t:
 
 ```powershell
 Get-ChildItem -Path .\src -Recurse -Filter *.java | ForEach-Object { $_.FullName } | Set-Content sources.txt
 
-cmd /c javac --module-path "D:/sv_it/kiencode/oop/javafx-sdk-25.0.3/lib" --add-modules javafx.controls,javafx.fxml,javafx.graphics -d bin @sources.txt
+javac --% --module-path D:/sv_it/kiencode/oop/javafx-sdk-25.0.3/lib --add-modules javafx.controls,javafx.fxml,javafx.graphics -d bin @sources.txt
 
 java --enable-native-access=javafx.graphics --module-path "D:/sv_it/kiencode/oop/javafx-sdk-25.0.3/lib" --add-modules javafx.controls,javafx.fxml,javafx.graphics -cp bin core.FXGameLoop
 ```
-
-Lưu ý: dùng `cmd /c javac ... @sources.txt` vì PowerShell dễ hiểu nhầm `@sources.txt` thành splatting.
 
 ## Điều khiển trong game
 
@@ -136,20 +134,3 @@ git rm --cached *.patch
 
 Nếu có file không tồn tại thì Git báo lỗi, bỏ qua file đó hoặc xóa từng file đang có trong `git status`.
 
-## Gợi ý luồng commit hiện tại
-
-Nên chia nhỏ thành 4 commit để team dễ review:
-
-1. `chore: restrict repository to source files`  
-   Cập nhật `.gitignore`, remove `bin/out/.vscode/sources.txt/*.patch` khỏi index nếu đang bị track.
-
-2. `docs: rewrite project and package documentation`  
-   Cập nhật root `README.md` và README cho các package trong `src`.
-
-3. `fix: improve simulation AI and collision behavior`  
-   Những thay đổi logic đã patch trước đó: spawn tránh lake, bounds unstuck, wolf hunting, fleeing/resting.
-
-4. `feat: add runtime menu and animal inspection HUD`  
-   Menu chọn số entity, render fullscreen/maximized, click animal hiện chỉ số.
-
-Nếu m đang cần push nhanh cho team, có thể gộp 3 + 4 thành một commit: `feat: update simulation gameplay and UI`.
