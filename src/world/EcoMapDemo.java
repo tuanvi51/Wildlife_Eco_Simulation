@@ -16,6 +16,10 @@ import simulation.Clock;
 import simulation.PopulationConfig;
 import simulation.SaveLoadManager;  
 
+import simulation.PlantSeeder;
+import simulation.ObstacleManager;
+import simulation.InputHandler;
+
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -91,6 +95,12 @@ public class EcoMapDemo {
             Vector2 wolfPosition = findLandPositionNear(random, deerPosition, 140, 165);
             world.addAnimal(new Deer("deer-1", deerPosition));
             world.addAnimal(new Wolf("wolf-1", wolfPosition));
+
+            PlantSeeder seeder = new PlantSeeder(world);
+            ObstacleManager obstacleManager = new ObstacleManager(world);
+            InputHandler inputHandler = new InputHandler(seeder, obstacleManager);
+
+            this.addMouseListener(inputHandler);
 
             lastFrameTime = System.nanoTime();
             Timer timer = new Timer(16, event -> {
