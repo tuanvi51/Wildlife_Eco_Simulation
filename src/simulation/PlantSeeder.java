@@ -28,4 +28,15 @@ public class PlantSeeder {
         // 3. Add the new plant to the World's entity manager to render it
         this.world.addPlant(new_plant); 
     }
+
+    public void plantTree(int x, int y) {
+        System.out.println("🌳 Planting tree at coordinates: X = " + x + ", Y = " + y);
+
+        Vector2 position = new Vector2(x, y);
+
+        // Tạo ra một cái cây (Tree) thay vì cỏ (Grass)
+        Plant new_tree = new entities.plants.Tree("tree_" + System.currentTimeMillis(), position);
+        
+        this.world.addPlant(new_tree); 
+    }
 }

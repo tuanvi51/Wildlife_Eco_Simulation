@@ -19,18 +19,16 @@ public class InputHandler extends MouseAdapter {
     // This method is automatically triggered whenever a mouse button is pressed
     @Override
     public void mousePressed(MouseEvent e) {
-        // Get exact X and Y pixel coordinates of the mouse cursor
         int x = e.getX();
         int y = e.getY();
 
-        // Check which mouse button was pressed
         if (SwingUtilities.isLeftMouseButton(e)) {
-            // LEFT CLICK -> Plant Grass
+            // LEFT CLICK -> plants a seed (calls the existing method to plant grass)
             this.plantSeeder.plantSeed(x, y);
             
         } else if (SwingUtilities.isRightMouseButton(e)) {
-            // RIGHT CLICK -> Place Lake
-            this.obstacleManager.placeLake(x, y);
+            // RIGHT CLICK -> plants a tree (calls the new method to plant a tree)
+            this.plantSeeder.plantTree(x, y);
         }
     }
 }

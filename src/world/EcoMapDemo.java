@@ -251,18 +251,23 @@ public class EcoMapDemo {
             }
         }
 
-        private void drawPlants(Graphics2D g) {
+       private void drawPlants(Graphics2D g) {
             for (Plant plant : world.getPlants()) {
                 if (!plant.isAlive()) {
                     continue;
                 }
 
+                if (plant instanceof entities.plants.Tree) {
+                    drawTree(g, plant.getPosition().getX(), plant.getPosition().getY());
+                    continue; 
+                }
+                
                 Vector2 position = plant.getPosition();
                 double growthRatio = plant.getGrowth() / plant.getMaxGrowth();
                 double diameter = plant.getSize() + growthRatio * plant.getSize();
 
                 g.setColor(new Color(22, 70, 30, 70));
-                g.fill(new Ellipse2D.Double(
+                g.fill(new java.awt.geom.Ellipse2D.Double(
                         position.getX() - diameter / 2.0 + 2,
                         position.getY() - diameter / 2.0 + 4,
                         diameter,
@@ -270,7 +275,7 @@ public class EcoMapDemo {
                 ));
 
                 g.setColor(new Color(95, 178, 71));
-                g.fill(new Ellipse2D.Double(
+                g.fill(new java.awt.geom.Ellipse2D.Double(
                         position.getX() - diameter / 2.0,
                         position.getY() - diameter / 2.0,
                         diameter,
