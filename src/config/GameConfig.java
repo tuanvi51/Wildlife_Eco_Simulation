@@ -9,9 +9,9 @@ public class GameConfig {
     // ==========================================
     // WORLD SETTINGS
     // ==========================================
-    public static final int WORLD_WIDTH = 1200;
-    public static final int WORLD_HEIGHT = 800;
-    public static final int SPATIAL_GRID_CELL_SIZE = 100;
+    public static final int WORLD_WIDTH = 4000;
+    public static final int WORLD_HEIGHT = 3000;
+    public static final int SPATIAL_GRID_CELL_SIZE = 150;
 
     // ==========================================
     // PHYSICS & TIMING

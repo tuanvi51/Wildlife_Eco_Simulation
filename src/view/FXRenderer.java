@@ -23,8 +23,9 @@ public class FXRenderer {
 
     private static final Color BG_COLOR = Color.rgb(91, 151, 73);
     private static final Color GRASS_PATTERN = Color.rgb(118, 176, 83, 0.22);
-    private static final Color FOREST_COLOR = Color.rgb(20, 76, 34, 0.72);
-    private static final Color FOREST_STROKE = Color.rgb(9, 46, 20, 0.9);
+    private static final Color FOREST_COLOR = Color.rgb(25, 87, 39, 0.62);
+    private static final Color FOREST_DEEP_COLOR = Color.rgb(10, 48, 21, 0.34);
+    private static final Color FOREST_STROKE = Color.rgb(11, 55, 23, 0.82);
     private static final Color WATER_ZONE_COLOR = Color.rgb(45, 113, 139, 0.26);
     private static final Color WATER_ZONE_STROKE = Color.rgb(61, 141, 170, 0.65);
     private static final Color LAKE_FILL = Color.rgb(19, 86, 104);
@@ -37,7 +38,6 @@ public class FXRenderer {
     private final Canvas canvas;
     private final GraphicsContext gc;
     private boolean showDebug = true;
-    private double currentScale = 1.0;
     private Animal selectedAnimal;
     private final Map<Class<? extends Animal>, Color> animalRenderConfig;
 
@@ -59,17 +59,11 @@ public class FXRenderer {
     }
 
     public void toggleDebug() { this.showDebug = !this.showDebug; }
-    public double getCurrentScale() { return currentScale; }
     public void setSelectedAnimal(Animal animal) { this.selectedAnimal = animal; }
 
-    public Vector2 screenToWorld(double screenX, double screenY) {
-        double scale = currentScale <= 0 ? 1.0 : currentScale;
-        return new Vector2(screenX / scale, screenY / scale);
-    }
-
-    public Animal findAnimalAt(World world, double screenX, double screenY) {
-        if (world == null) return null;
-        Vector2 worldPoint = screenToWorld(screenX, screenY);
+    public Animal findAnimalAt(World world, double screenX, double screenY, Camera camera) {
+        if (world == null || camera == null) return null;
+        Vector2 worldPoint = camera.screenToWorld(screenX, screenY);
         Animal nearest = null;
         double nearestDistance = Double.MAX_VALUE;
 
@@ -84,16 +78,18 @@ public class FXRenderer {
         return nearest;
     }
 
-    public void renderWorld(World world) {
-        if (world == null) return;
-        currentScale = Math.min(canvas.getWidth() / world.getWidth(), canvas.getHeight() / world.getHeight());
-        if (Double.isNaN(currentScale) || currentScale <= 0) currentScale = 1.0;
+    public void renderWorld(World world, Camera camera) {
+        if (world == null || camera == null) return;
 
         gc.setFill(BG_COLOR);
         gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
 
         gc.save();
-        gc.scale(currentScale, currentScale);
+        
+        // --- Apply Camera Transformation ---
+        gc.translate(canvas.getWidth() / 2, canvas.getHeight() / 2);
+        gc.scale(camera.getZoom(), camera.getZoom());
+        gc.translate(-camera.getX(), -camera.getY());
 
         drawGrassBasePattern(world);
 
@@ -103,6 +99,7 @@ public class FXRenderer {
         for (TerrainZone zone : world.getTerrainZones()) {
             drawTerrainLabel(zone);
         }
+        drawForestCanopyPoints(world);
         for (Lake lake : world.getLakes()) {
             drawPolygon(lake.getShape(), LAKE_FILL, LAKE_STROKE, 4);
         }
@@ -188,7 +185,7 @@ public class FXRenderer {
 
         gc.restore();
 
-        if (showDebug) drawDebugHud(world);
+        if (showDebug) drawDebugHud(world, camera);
         drawSelectedAnimalHud();
     }
 
@@ -207,32 +204,28 @@ public class FXRenderer {
         if (zone == null || zone.getShape() == null) return;
 
         if (zone.getTerrainType() == TerrainType.FOREST) {
-            drawPolygon(zone.getShape(), FOREST_COLOR, FOREST_STROKE, 3);
-            drawForestTexture(zone);
+            drawPolygon(zone.getShape(), FOREST_COLOR, FOREST_STROKE, 2.5);
         } else if (zone.getTerrainType() == TerrainType.WATER) {
             drawPolygon(zone.getShape(), WATER_ZONE_COLOR, WATER_ZONE_STROKE, 2);
         } else {
-            drawPolygon(zone.getShape(), Color.rgb(117, 171, 77, 0.22), Color.rgb(82, 128, 55, 0.35), 1.5);
+            // Xử lý cho các loại địa hình khác nếu có
         }
     }
 
-    private void drawForestTexture(TerrainZone zone) {
-        gc.setFill(Color.rgb(10, 48, 19, 0.32));
-        Vector2 c = zone.getPosition();
-        for (int i = 0; i < 18; i++) {
-            double angle = i * 2.399;
-            double r = 18 + (i % 5) * 22;
-            double x = c.getX() + Math.cos(angle) * r;
-            double y = c.getY() + Math.sin(angle) * r * 0.66;
-            if (zone.contains(new Vector2(x, y))) {
-                gc.fillOval(x - 5, y - 5, 10, 10);
-            }
+    private void drawForestCanopyPoints(World world) {
+        gc.setFill(FOREST_DEEP_COLOR);
+        int index = 0;
+        for (Vector2 pos : world.getTreePositions()) {
+            double canopy = 12.0 + (index % 5) * 2.4;
+            gc.fillOval(pos.getX() - canopy * 0.5, pos.getY() - canopy * 0.42, canopy, canopy * 0.84);
+            index++;
         }
     }
 
 
     private void drawTerrainLabel(TerrainZone zone) {
         if (zone == null || zone.getTerrainType() == null) return;
+        if (zone.getTerrainType() == TerrainType.FOREST) return;
         String label = zone.getTerrainType().name();
         Vector2 pos = zone.getPosition();
         gc.setFont(Font.font("Consolas", FontWeight.BOLD, 14));
@@ -242,7 +235,7 @@ public class FXRenderer {
         gc.fillText(label, pos.getX() - 30, pos.getY() + 2);
     }
 
-    private void drawDebugHud(World world) {
+    private void drawDebugHud(World world, Camera camera) {
         gc.setFill(Color.rgb(0, 0, 0, 0.75));
         gc.fillRoundRect(10, 10, 360, 98, 10, 10);
 
@@ -250,7 +243,8 @@ public class FXRenderer {
         gc.setFill(Color.rgb(220, 220, 220));
         gc.fillText(String.format("Entities: Animals [%d] | Plants [%d] | Rocks [%d]",
             world.getAnimals().size(), world.getPlants().size(), world.getRocks().size()), 20, 30);
-        gc.fillText(String.format("          Corpses [%d] | Scale %.2fx", world.getCorpses().size(), currentScale), 20, 50);
+        gc.fillText(String.format("          Corpses [%d] | Zoom %.2fx | Cam(%.0f, %.0f)", 
+            world.getCorpses().size(), camera.getZoom(), camera.getX(), camera.getY()), 20, 50);
         gc.fillText(String.format("World Time: %02d:%02d",
             (int) (world.getElapsedTimeSeconds() / 60),
             (int) (world.getElapsedTimeSeconds() % 60)), 20, 70);

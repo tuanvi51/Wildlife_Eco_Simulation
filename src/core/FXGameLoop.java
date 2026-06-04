@@ -16,23 +16,29 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import simulation.SimulationEngine;
+import view.Camera;
 import view.FXRenderer;
 import world.World;
+import config.GameConfig;
 
 public class FXGameLoop extends Application {
     private World world;
     private SimulationEngine simulationEngine;
     private FXRenderer renderer;
+    private Camera camera;
     private Canvas canvas;
     private StackPane root;
     private AnimationTimer timer;
     private boolean simulationRunning = false;
     private SpawnConfig spawnConfig = new SpawnConfig();
 
+    private double lastMouseX, lastMouseY;
+
     @Override
     public void start(Stage primaryStage) {
         canvas = new Canvas(1000, 700);
         renderer = new FXRenderer(canvas);
+        camera = new Camera(GameConfig.WORLD_WIDTH / 2.0, GameConfig.WORLD_HEIGHT / 2.0, canvas);
         root = new StackPane(canvas);
         root.setStyle("-fx-background-color: #1f2a1f;");
 
@@ -54,6 +60,7 @@ public class FXGameLoop extends Application {
 
     private void setupInput(Scene scene) {
         scene.setOnKeyPressed(e -> {
+            double moveSpeed = 30.0 / camera.getZoom();
             switch (e.getCode()) {
                 case D:
                     renderer.toggleDebug();
@@ -61,15 +68,58 @@ public class FXGameLoop extends Application {
                 case R:
                     showMenu();
                     break;
+                case UP:
+                    camera.move(0, -moveSpeed);
+                    break;
+                case DOWN:
+                    camera.move(0, moveSpeed);
+                    break;
+                case LEFT:
+                    camera.move(-moveSpeed, 0);
+                    break;
+                case RIGHT:
+                    camera.move(moveSpeed, 0);
+                    break;
                 default:
                     break;
             }
         });
 
+        canvas.setOnMousePressed(e -> {
+            lastMouseX = e.getX();
+            lastMouseY = e.getY();
+        });
+
+        canvas.setOnMouseDragged(e -> {
+            if (e.getButton() == MouseButton.SECONDARY) {
+                double dx = e.getX() - lastMouseX;
+                double dy = e.getY() - lastMouseY;
+                camera.move(-dx, -dy);
+                lastMouseX = e.getX();
+                lastMouseY = e.getY();
+            }
+        });
+
+        canvas.setOnScroll(e -> {
+            if (e.isControlDown()) {
+                // Zoom with Ctrl + Scroll (Mouse wheel or touchpad)
+                double zoomFactor = (e.getDeltaY() > 0) ? 1.1 : 0.9;
+                camera.setZoom(camera.getZoom() * zoomFactor);
+            } else {
+                // Pan with touchpad scroll (two fingers)
+                camera.move(-e.getDeltaX(), -e.getDeltaY());
+            }
+        });
+
+        canvas.setOnZoom(e -> {
+            // Native pinch-to-zoom on touchpad
+            camera.setZoom(camera.getZoom() * e.getZoomFactor());
+        });
+
         canvas.setOnMouseClicked(e -> {
             if (!simulationRunning || world == null || e.getButton() != MouseButton.PRIMARY)
                 return;
-            Animal selected = renderer.findAnimalAt(world, e.getX(), e.getY());
+            Animal selected = renderer.findAnimalAt(world, e.getX(), e.getY(), camera);
             renderer.setSelectedAnimal(selected);
         });
     }
@@ -94,7 +144,7 @@ public class FXGameLoop extends Application {
                     deltaTime = 0.05;
 
                 simulationEngine.update(deltaTime);
-                renderer.renderWorld(world);
+                renderer.renderWorld(world, camera);
             }
 
             @Override
@@ -116,17 +166,19 @@ public class FXGameLoop extends Application {
     }
 
     private VBox createMenu() {
-        Spinner<Integer> rabbits = spinner(spawnConfig.rabbits, 0, 100);
-        Spinner<Integer> deer = spinner(spawnConfig.deer, 0, 80);
-        Spinner<Integer> wolves = spinner(spawnConfig.wolves, 0, 40);
-        Spinner<Integer> elephants = spinner(spawnConfig.elephants, 0, 30);
-        Spinner<Integer> tigers = spinner(spawnConfig.tigers, 0, 20);
-        Spinner<Integer> hunters = spinner(spawnConfig.hunters, 0, 10);
-        Spinner<Integer> fish = spinner(spawnConfig.fish, 0, 50);
-        Spinner<Integer> grass = spinner(spawnConfig.grass, 0, 300);
-        Spinner<Integer> trees = spinner(spawnConfig.trees, 0, 80);
-        Spinner<Integer> rocks = spinner(spawnConfig.rocks, 0, 80);
-        Spinner<Integer> bushes = spinner(spawnConfig.bushes, 0, 50);
+        Spinner<Integer> rabbits = spinner(spawnConfig.rabbits, 0, 500);
+        Spinner<Integer> deer = spinner(spawnConfig.deer, 0, 400);
+        Spinner<Integer> wolves = spinner(spawnConfig.wolves, 0, 100);
+        Spinner<Integer> elephants = spinner(spawnConfig.elephants, 0, 100);
+        Spinner<Integer> tigers = spinner(spawnConfig.tigers, 0, 100);
+        Spinner<Integer> hunters = spinner(spawnConfig.hunters, 0, 50);
+        Spinner<Integer> fish = spinner(spawnConfig.fish, 0, 200);
+        Spinner<Integer> grass = spinner(spawnConfig.grass, 0, 1000);
+        Spinner<Integer> trees = spinner(spawnConfig.trees, 0, 300);
+        Spinner<Integer> rocks = spinner(spawnConfig.rocks, 0, 300);
+        Spinner<Integer> bushes = spinner(spawnConfig.bushes, 0, 200);
+        Spinner<Integer> lakes = spinner(spawnConfig.lakes, 0, 10);
+        Spinner<Integer> forests = spinner(spawnConfig.forests, 0, 15);
 
         GridPane grid = new GridPane();
         grid.setHgap(12);
@@ -143,6 +195,8 @@ public class FXGameLoop extends Application {
         addRow(grid, 8, "Trees", trees);
         addRow(grid, 9, "Rocks", rocks);
         addRow(grid, 10, "Bushes", bushes);
+        addRow(grid, 11, "Lakes", lakes);
+        addRow(grid, 12, "Forest Zones", forests);
 
         Button startButton = new Button("Start Simulation");
         startButton.setDefaultButton(true);
@@ -159,6 +213,8 @@ public class FXGameLoop extends Application {
             spawnConfig.trees = trees.getValue();
             spawnConfig.rocks = rocks.getValue();
             spawnConfig.bushes = bushes.getValue();
+            spawnConfig.lakes = lakes.getValue();
+            spawnConfig.forests = forests.getValue();
             startSimulation(spawnConfig);
         });
 
@@ -192,13 +248,14 @@ public class FXGameLoop extends Application {
     }
 
     private void startSimulation(SpawnConfig config) {
-        world = new World(1000, 700);
+        world = new World(GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT);
         simulationEngine = new SimulationEngine(world);
+        camera.setConstraints(GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT);
         new WorldSpawner(world).populateWorld(config);
         renderer.setSelectedAnimal(null);
         simulationRunning = true;
         root.getChildren().setAll(canvas);
-        renderer.renderWorld(world);
+        renderer.renderWorld(world, camera);
         timer.start();
     }
 
