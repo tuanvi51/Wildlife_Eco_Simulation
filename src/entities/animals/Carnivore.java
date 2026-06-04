@@ -10,6 +10,7 @@ public abstract class Carnivore extends Animal {
 
     protected Carnivore(String id, AnimalSpecies species, Vector2 position) {
         super(id, species.name, position, species.size, species.maxHealth,
+              species,
               species.maxHunger, species.maxThirst, species.maxEnergy, species.speed);
         this.chaseSpeedMultiplier = 1.6;
         this.chaseRange = species.visionRange;
@@ -23,8 +24,6 @@ public abstract class Carnivore extends Animal {
     public void chase(Vector2 preyPosition, World world, double deltaTime) {
         if (preyPosition == null || !alive || deltaTime <= 0) return;
         if (energy <= 0 && hunger < maxHunger * 0.70) return;
-        if (!canDetectPrey(preyPosition)) return;
-
         state = AnimalState.CHASING;
         double maxSpeed = speed * chaseSpeedMultiplier;
 
@@ -57,7 +56,7 @@ public abstract class Carnivore extends Animal {
         if (!canAttack(prey)) return;
 
         state = AnimalState.ATTACKING;
-        prey.takeDamage(this.damage);
+        dealDamageTo(prey);
 
         if (!prey.isAlive()) {
             state = AnimalState.EATING;

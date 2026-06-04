@@ -2,7 +2,9 @@ package ai.strategy;
 
 import ai.state.AttackState;
 import ai.state.ChaseState;
+import ai.state.EatingState;
 import ai.state.RestState;
+import ai.state.SearchFoodState;
 import ai.state.State;
 import config.GameConfig;
 import entities.animals.Animal;
@@ -20,6 +22,11 @@ public class HunterStrategy extends BaseStrategy {
 
         // Nếu đang kiệt sức nghỉ thì để BaseStrategy xử lý hồi phục, không ép combat.
         if (currentState instanceof RestState) {
+            super.apply(animal, world, deltaTime);
+            return;
+        }
+
+        if (currentState instanceof EatingState || currentState instanceof SearchFoodState) {
             super.apply(animal, world, deltaTime);
             return;
         }

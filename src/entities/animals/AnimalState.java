@@ -13,6 +13,7 @@ public enum AnimalState {
     DRINKING,
     RESTING,
     SLEEPING, // Thêm dòng này vào
+    MATE_SEARCHING,
     DEAD,
     HUNTING
 }

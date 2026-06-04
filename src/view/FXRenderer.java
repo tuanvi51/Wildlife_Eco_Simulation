@@ -234,16 +234,19 @@ public class FXRenderer {
 
     private void drawDebugHud(World world) {
         gc.setFill(Color.rgb(0, 0, 0, 0.75));
-        gc.fillRoundRect(10, 10, 360, 78, 10, 10);
+        gc.fillRoundRect(10, 10, 360, 98, 10, 10);
 
         gc.setFont(Font.font("Consolas", FontWeight.BOLD, 13));
         gc.setFill(Color.rgb(220, 220, 220));
         gc.fillText(String.format("Entities: Animals [%d] | Plants [%d] | Rocks [%d]",
             world.getAnimals().size(), world.getPlants().size(), world.getRocks().size()), 20, 30);
         gc.fillText(String.format("          Corpses [%d] | Scale %.2fx", world.getCorpses().size(), currentScale), 20, 50);
+        gc.fillText(String.format("World Time: %02d:%02d",
+            (int) (world.getElapsedTimeSeconds() / 60),
+            (int) (world.getElapsedTimeSeconds() % 60)), 20, 70);
 
         gc.setFill(Color.rgb(255, 215, 0));
-        gc.fillText("Controls: [D] Debug | [R] Reset/Menu | Click animal = Inspect", 20, 70);
+        gc.fillText("Controls: [D] Debug | [R] Reset/Menu | Click animal = Inspect", 20, 90);
     }
 
     private void drawSelectedAnimalHud() {

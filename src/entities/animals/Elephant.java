@@ -11,4 +11,9 @@ public class Elephant extends Herbivore {
         // Trong file Elephant.java
         this.setFearless(true);
     }
+
+    @Override
+    public Animal createOffspring(String id, Vector2 position) {
+        return new Elephant(id, position);
+    }
 }

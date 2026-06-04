@@ -1,10 +1,10 @@
 package ai.state;
 
+import entities.Entity;
 import entities.animals.Animal;
 import entities.animals.AnimalState;
 import entities.animals.Carnivore;
 import entities.animals.DeadAnimal;
-import entities.Entity;
 import geometry.Vector2;
 import world.World;
 
@@ -14,6 +14,10 @@ public class AttackState implements State {
 
     public AttackState(Entity target) {
         this.target = target;
+    }
+
+    public Entity getTarget() {
+        return target;
     }
 
     @Override
@@ -26,34 +30,46 @@ public class AttackState implements State {
     public void execute(Animal animal, World world, double deltaTime) {
         if (animal == null || target == null) return;
 
-        // Target chạy thoát khỏi tầm cắn -> Đuổi theo tiếp.
-        // Dùng khoảng cách mép-thân thay vì tâm-với-tâm để tránh đứng xa vẫn cắn được.
+        if (animal.getFamilyAttackDamage() <= 0) {
+            animal.changeState(new WanderState());
+            return;
+        }
+
+        if (animal.getEnergy() <= 0 && !animal.isSurvivalEmergency()) {
+            animal.changeState(new RestState());
+            return;
+        }
+
+        if (!target.isAlive()) {
+            handleDefeatedTarget(animal, world);
+            return;
+        }
+
         if (animal.edgeDistanceTo(target) > animal.getAttackRange()) {
             animal.changeState(new ChaseState(target));
             return;
         }
 
-        // Target đã bị hạ gục
-        if (!target.isAlive()) {
-            // [FIXED] Chỉ có thú ăn thịt (Carnivore) mới ăn xác chết sau khi hạ gục mục tiêu
-            if (animal instanceof Carnivore) {
-                DeadAnimal corpse = world.getCorpseOf(target);
-                if (corpse != null) {
-                    animal.changeState(new EatingState(corpse));
-                    return;
-                }
-            }
-            // Nếu là động vật ăn cỏ tự vệ thành công -> Quay về trạng thái an toàn
-            animal.changeState(new WanderState());
-            return;
-        }
-
-        // Logic tấn công theo cooldown
         attackCooldown -= deltaTime;
         if (attackCooldown <= 0) {
             animal.dealDamageTo(target);
             attackCooldown = animal.getAttackSpeed();
+
+            if (!target.isAlive()) {
+                handleDefeatedTarget(animal, world);
+            }
         }
+    }
+
+    private void handleDefeatedTarget(Animal animal, World world) {
+        if (animal instanceof Carnivore && world != null) {
+            DeadAnimal corpse = world.ensureCorpseOf(target);
+            if (corpse != null && corpse.isEdible()) {
+                animal.changeState(new EatingState(corpse));
+                return;
+            }
+        }
+        animal.changeState(new WanderState());
     }
 
     @Override

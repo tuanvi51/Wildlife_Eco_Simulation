@@ -9,4 +9,14 @@ public class Wolf extends Carnivore {
 		super(id, AnimalSpecies.WOLF, position);
 		this.strategy = new HunterStrategy();
 	}
+
+    @Override
+    public Animal createOffspring(String id, Vector2 position) {
+        return new Wolf(id, position);
+    }
+
+    @Override
+    protected double getHungerDecayMultiplier() {
+        return 2.2;
+    }
 }

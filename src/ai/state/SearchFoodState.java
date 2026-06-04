@@ -31,7 +31,7 @@ public class SearchFoodState implements State {
                 double distance = animal.getPosition().distanceTo(plant.getPosition());
                 double eatThreshold = animal.getInteractDistance() + plant.getSize() * 0.5;
 
-                if (distance <= eatThreshold) {
+                if (distance <= eatThreshold && herb.canEatPlant(plant)) {
                     animal.changeState(new EatingState(plant));
                 } else {
                     animal.moveToward(plant.getPosition(), world, deltaTime);

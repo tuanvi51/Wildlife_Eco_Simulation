@@ -35,6 +35,9 @@ public class World {
 
     private final SpatialHashGrid spatialGrid;
     private static final double MAX_VISION_RADIUS = GameConfig.PREDATOR_VISION_RANGE;
+    private double elapsedTimeSeconds;
+    private int birthSequence;
+    private int familySequence;
 
     public World(int width, int height) {
         if (width <= 0) throw new IllegalArgumentException("Width must be positive");
@@ -64,9 +67,11 @@ public class World {
     public List<TerrainZone> getTerrainZones() { return Collections.unmodifiableList(terrainZones); }
     public List<Vector2> getTreePositions() { return Collections.unmodifiableList(treePositions); }
     public List<DeadAnimal> getCorpses() { return Collections.unmodifiableList(corpses); }
+    public double getElapsedTimeSeconds() { return elapsedTimeSeconds; }
 
     public void update(double deltaTime) {
         if (deltaTime <= 0) return;
+        elapsedTimeSeconds += deltaTime;
 
         // Cập nhật thực thể (Truyền world vào hàm update chuẩn)
         for (Animal animal : animals) { animal.update(deltaTime, this); }
@@ -205,6 +210,21 @@ public class World {
         return null;
     }
 
+    public DeadAnimal ensureCorpseOf(Entity entity) {
+        if (entity == null) return null;
+        DeadAnimal existing = getCorpseOf(entity);
+        if (existing != null) return existing;
+
+        DeadAnimal corpse = new DeadAnimal(
+            entity.getId() + "_corpse",
+            entity.getPosition(),
+            entity.getSize(),
+            entity.getMaxHealth()
+        );
+        corpses.add(corpse);
+        return corpse;
+    }
+
     public Optional<Lake> findNearestLake(Vector2 position) {
         if (position == null) return Optional.empty();
         Lake nearest = null;
@@ -259,12 +279,60 @@ public class World {
         return Optional.ofNullable(nearest);
     }
 
-    public void addAnimal(Animal animal) {
-        if (animal == null) return;
+    public Optional<Animal> findNearestMate(Animal seeker, double visionRange) {
+        if (seeker == null || seeker.getPosition() == null || visionRange <= 0) return Optional.empty();
+        Animal nearest = null;
+        double nearestDistance = Double.MAX_VALUE;
+
+        for (Animal animal : animals) {
+            if (animal == seeker || !seeker.isCompatibleMate(animal) || !animal.canBreed(this)) continue;
+            double distance = seeker.getPosition().distanceTo(animal.getPosition());
+            if (distance <= visionRange && distance < nearestDistance) {
+                nearestDistance = distance;
+                nearest = animal;
+            }
+        }
+
+        return Optional.ofNullable(nearest);
+    }
+
+    public String nextAnimalId(String prefix) {
+        String safePrefix = prefix == null || prefix.isEmpty() ? "animal" : prefix;
+        return safePrefix + "-" + (++birthSequence);
+    }
+
+    public String nextFamilyId(String prefix) {
+        String safePrefix = prefix == null || prefix.isEmpty() ? "family" : prefix.toLowerCase();
+        return safePrefix + "-family-" + (++familySequence);
+    }
+
+    public Vector2 findNearbyOpenPosition(Vector2 origin, double preferredDistance) {
+        if (origin == null) return new Vector2(width * 0.5, height * 0.5);
+        double distance = Math.max(8.0, preferredDistance);
+
+        for (int ring = 0; ring < 5; ring++) {
+            double radius = distance + ring * 12.0;
+            for (int i = 0; i < 16; i++) {
+                double angle = (Math.PI * 2.0 * i) / 16.0;
+                Vector2 candidate = origin.add(new Vector2(Math.cos(angle), Math.sin(angle)).scale(radius));
+                if (canPlaceOnLand(candidate, 12.0)) {
+                    return candidate;
+                }
+            }
+        }
+
+        double x = Math.max(20.0, Math.min(width - 20.0, origin.getX()));
+        double y = Math.max(20.0, Math.min(height - 20.0, origin.getY()));
+        return new Vector2(x, y);
+    }
+
+    public boolean addAnimal(Animal animal) {
+        if (animal == null) return false;
         if (!canPlaceOnLand(animal.getPosition(), getPlacementClearance(animal))) {
-            return;
+            return false;
         }
         animals.add(animal);
+        return true;
     }
 
     public void addPlant(Plant plant) {

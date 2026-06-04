@@ -36,25 +36,28 @@ public class EatingState implements State {
             return;
         }
 
+        animal.setVelocity(new Vector2(0, 0));
+        animal.setAnimationState(AnimalState.EATING);
+
         if (animal.detectsPredator(world)) {
             animal.changeState(new FleeState(animal.getNearestPredator(world)));
             return;
         }
 
         if (animal instanceof Herbivore) {
-            handleHerbivoreEating((Herbivore) animal, deltaTime);
+            handleHerbivoreEating((Herbivore) animal, world, deltaTime);
             return;
         }
 
         if (animal instanceof Carnivore) {
-            handleCarnivoreEating((Carnivore) animal, deltaTime);
+            handleCarnivoreEating((Carnivore) animal, world, deltaTime);
             return;
         }
 
         animal.changeState(new WanderState());
     }
 
-    private void handleHerbivoreEating(Herbivore herbivore, double deltaTime) {
+    private void handleHerbivoreEating(Herbivore herbivore, World world, double deltaTime) {
         if (targetPlant == null || !targetPlant.isAlive()) {
             herbivore.changeState(new SearchFoodState());
             return;
@@ -80,13 +83,13 @@ public class EatingState implements State {
         }
     }
 
-    private void handleCarnivoreEating(Carnivore carnivore, double deltaTime) {
+    private void handleCarnivoreEating(Carnivore carnivore, World world, double deltaTime) {
         if (targetCorpse == null || !targetCorpse.isEdible()) {
             carnivore.changeState(new SearchFoodState());
             return;
         }
 
-        double eatRange = carnivore.getSize() + 5.0;
+        double eatRange = carnivore.getInteractDistance() + targetCorpse.getSize() * 0.5;
 
         if (carnivore.getPosition().distanceTo(targetCorpse.getPosition()) > eatRange) {
             carnivore.changeState(new SearchFoodState());

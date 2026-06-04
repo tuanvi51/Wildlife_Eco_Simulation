@@ -19,6 +19,10 @@ public abstract class BaseStrategy implements SurvivalStrategy {
         if (animal.getHunger() <= animal.getMaxHunger() * 0.05 && "FOOD_CHAIN".equals(lockedChain)) lockedChain = "";
         if (animal.getThirst() <= animal.getMaxThirst() * 0.05 && "WATER_CHAIN".equals(lockedChain)) lockedChain = "";
         if (animal.getEnergy() >= animal.getMaxEnergy() * 0.95 && "REST_CHAIN".equals(lockedChain)) lockedChain = "";
+        if (animal.getEnergy() <= 0 && !animal.isSurvivalEmergency()
+            && ("FOOD_CHAIN".equals(lockedChain) || "WATER_CHAIN".equals(lockedChain))) {
+            lockedChain = "";
+        }
 
         UtilityAI.UtilityScore bestScore = UtilityAI.evaluateActions(animal, world, lockedChain);
         State currentState = animal.getCurrentState();

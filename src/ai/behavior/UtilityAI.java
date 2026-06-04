@@ -31,6 +31,14 @@ public class UtilityAI {
         double seekFoodScore  = calculateSeekFoodScore(animal, world, lockedChain);
         double seekWaterScore = calculateSeekWaterScore(animal, world, lockedChain);
 
+        if (fleeScore > 0) {
+            return new UtilityScore(Action.FLEE_DANGER, fleeScore);
+        }
+
+        if (sleepScore >= 6000) {
+            return new UtilityScore(Action.SLEEP, sleepScore);
+        }
+
         double lockBonus = 2000.0;
 
         if ("FOOD_CHAIN".equals(lockedChain)) {
@@ -76,7 +84,7 @@ public class UtilityAI {
         double thirstRatio = animal.getThirst() / animal.getMaxThirst();
         if (hungerRatio >= 0.90 || thirstRatio >= 0.90) return 0;
         if (animal.isPredator() && hungerRatio >= 0.45 && world.findBestVisiblePreyFor(animal).isPresent()) return 0;
-        if (animal.getEnergy() <= 0 || animal.getStamina() <= 0) return 1000;
+        if (animal.getEnergy() <= 0 || animal.getStamina() <= 0) return 6000;
         boolean isResting = "REST_CHAIN".equals(lockedChain);
         if (isResting) {
             if (animal.getEnergy() < animal.getMaxEnergy() * 0.95 || animal.getStamina() < 95.0) return 800;

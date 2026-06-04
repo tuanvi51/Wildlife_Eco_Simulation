@@ -9,5 +9,10 @@ public class Deer extends Herbivore {
 		super(id, AnimalSpecies.DEER, position);
 		this.strategy = new ScaredStrategy();
 	}
+
+	@Override
+	public Animal createOffspring(String id, Vector2 position) {
+		return new Deer(id, position);
+	}
 }
 

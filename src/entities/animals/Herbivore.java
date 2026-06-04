@@ -12,6 +12,7 @@ public abstract class Herbivore extends Animal {
 
     protected Herbivore(String id, AnimalSpecies species, Vector2 position) {
         super(id, species.name, position, species.size, species.maxHealth,
+              species,
               species.maxHunger, species.maxThirst, species.maxEnergy, species.speed);
         this.fleeSpeedMultiplier = 1.5;
         this.detectionRange = species.visionRange;

@@ -1,51 +1,72 @@
 package ai.state;
 
+import entities.Entity;
 import entities.animals.Animal;
 import entities.animals.AnimalState;
 import entities.animals.Carnivore;
-import entities.Entity;
 import world.World;
 
 public class ChaseState implements State {
     private final Entity prey;
+    private double lostTargetTimer = 0.0;
 
     public ChaseState(Entity prey) {
         this.prey = prey;
     }
 
+    public Entity getTarget() {
+        return prey;
+    }
+
     @Override
     public void enter(Animal animal) {
-        animal.setAnimationState(AnimalState.HUNTING);
+        animal.setAnimationState(AnimalState.CHASING);
     }
 
     @Override
     public void execute(Animal animal, World world, double deltaTime) {
-        // [FIXED] Spatial Hysteresis: Phát hiện ở 1x tầm nhìn, nhưng mất dấu ở 1.5x tầm nhìn.
-        // Tránh hiện tượng rớt target liên tục khi con mồi lấp lửng ở ranh giới.
-        if (!prey.isAlive() || animal.getPosition().distanceTo(prey.getPosition()) > animal.getVisionRange() * 1.5) {
-            animal.changeState(new WanderState());
+        if (animal.getEnergy() <= 0 && !animal.isSurvivalEmergency()) {
+            animal.changeState(new RestState());
             return;
         }
 
-        // Bắt kịp mục tiêu. Dùng edge distance để attackRange là tầm cắn thật từ mép thân.
+        if (prey == null || !prey.isAlive()) {
+            animal.changeState(new SearchFoodState());
+            return;
+        }
+
+        double distanceToPrey = animal.getPosition().distanceTo(prey.getPosition());
+        double softLoseDistance = animal.getVisionRange() * 1.12;
+        double hardLoseDistance = animal.getVisionRange() * 1.35;
+
+        if (distanceToPrey > hardLoseDistance) {
+            animal.changeState(new SearchFoodState());
+            return;
+        }
+
+        if (distanceToPrey > softLoseDistance) {
+            lostTargetTimer += deltaTime;
+            if (lostTargetTimer >= 0.45) {
+                animal.changeState(new SearchFoodState());
+                return;
+            }
+        } else {
+            lostTargetTimer = 0.0;
+        }
+
         if (animal.edgeDistanceTo(prey) <= animal.getAttackRange()) {
             animal.changeState(new AttackState(prey));
             return;
         }
 
-        // ... (Phần logic chạy và giảm Stamina bên dưới giữ nguyên)
-
-        // [FIXED] Dùng hàm chạy có nội suy bẻ lái né đá/hồ nước
         if (animal instanceof Carnivore) {
             ((Carnivore) animal).chase(prey.getPosition(), world, deltaTime);
         } else {
             animal.moveToward(prey.getPosition(), world, deltaTime);
+            animal.setAnimationState(AnimalState.CHASING);
         }
 
-        // [FIXED] Sói là loài Endurance Hunter -> Trừ rất ít Stamina
         animal.decreaseStamina(3.0 * deltaTime);
-
-        // Kiệt sức phải bỏ cuộc
         if (animal.getStamina() <= 0) {
             animal.changeState(new RestState());
         }

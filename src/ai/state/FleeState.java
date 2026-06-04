@@ -22,11 +22,16 @@ public class FleeState implements State {
 
     @Override
     public void execute(Animal animal, World world, double deltaTime) {
-        if (animal == null || predator == null) return;
+        if (animal == null) return;
+        if (predator == null) {
+            animal.changeState(new WanderState());
+            return;
+        }
 
         // [FIXED] Giảm vùng cắt đuôi: Chạy thoát ra khỏi 80% tầm nhìn là chúng cảm thấy an toàn
         // (Thay vì phải chạy xa tới 1.5 lần tầm nhìn như lúc trước)
-        if (!predator.isAlive() || animal.getPosition().distanceTo(predator.getPosition()) > animal.getVisionRange() * 0.8) {
+        double safeDistance = animal.getVisionRange() * 1.45;
+        if (!predator.isAlive() || animal.getPosition().distanceTo(predator.getPosition()) > safeDistance) {
             animal.changeState(new WanderState());
             return;
         }
@@ -43,7 +48,7 @@ public class FleeState implements State {
         // Hết stamina nhưng predator vẫn gần thì vẫn giữ FLEEING.
         // Nếu chuyển RestState ở đây, rabbit/deer sẽ nằm im cho wolf cắn chết.
         if (animal.getStamina() <= 0 &&
-            (!predator.isAlive() || animal.getPosition().distanceTo(predator.getPosition()) > animal.getVisionRange() * 0.8)) {
+            (!predator.isAlive() || animal.getPosition().distanceTo(predator.getPosition()) > safeDistance)) {
             animal.changeState(new RestState());
         }
     }
