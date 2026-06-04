@@ -24,7 +24,12 @@ public class SearchFoodState implements State {
 
         if (animal instanceof Herbivore) {
             Herbivore herb = (Herbivore) animal;
-            Optional<Plant> plantOpt = world.findNearestVisiblePlant(herb.getPosition(), herb.getVisionRange());
+            double hungerRatio = herb.getHunger() / herb.getMaxHunger();
+            if (hungerRatio < 0.45) {
+                animal.changeState(new WanderState());
+                return;
+            }
+            Optional<Plant> plantOpt = world.findNearestVisiblePlant(herb, herb.getVisionRange());
 
             if (plantOpt.isPresent() && plantOpt.get().isAlive()) {
                 Plant plant = plantOpt.get();
@@ -44,12 +49,17 @@ public class SearchFoodState implements State {
         }
         else if (animal instanceof Carnivore) {
             Carnivore hunter = (Carnivore) animal;
+            double hungerRatio = hunter.getHunger() / hunter.getMaxHunger();
+            if (hungerRatio < 0.45) {
+                animal.changeState(new WanderState());
+                return;
+            }
             Optional<DeadAnimal> corpseOpt = world.findNearestVisibleCorpse(hunter.getPosition(), hunter.getVisionRange());
 
             if (corpseOpt.isPresent() && corpseOpt.get().isEdible()) {
                 DeadAnimal corpse = corpseOpt.get();
                 double distance = hunter.getPosition().distanceTo(corpse.getPosition());
-                double eatThreshold = animal.getInteractDistance() + corpse.getSize() * 0.5;
+                double eatThreshold = animal.getInteractDistance() + animal.getSize() * 0.5 + corpse.getSize() * 0.5;
 
                 if (distance <= eatThreshold) {
                     animal.changeState(new EatingState(corpse));
@@ -61,15 +71,20 @@ public class SearchFoodState implements State {
                 return;
             }
 
-            Optional<Herbivore> preyOpt = world.findBestVisiblePreyFor(hunter);
+            Optional<Animal> preyOpt = world.findBestVisiblePreyFor(hunter);
             if (preyOpt.isPresent() && preyOpt.get().isAlive()) {
-                Entity prey = preyOpt.get();
-                double distance = hunter.getPosition().distanceTo(prey.getPosition());
+                Animal prey = preyOpt.get();
 
-                if (distance <= hunter.getVisionRange()) {
-                    animal.changeState(new ChaseState(prey));
+                if (hunter.edgeDistanceTo(prey) <= hunter.getAttackRange()) {
+                    animal.changeState(new AttackState(prey));
                 } else {
-                    hunter.moveToward(prey.getPosition(), world, deltaTime);
+                    boolean hasPackSupport = hunter.getPackCombatStrength(world) > hunter.getCombatStrength();
+                    double startChaseThreshold = hasPackSupport ? config.GameConfig.HUNGER_ALERT_LEVEL : 0.85;
+                    if (hungerRatio >= startChaseThreshold) {
+                        animal.changeState(new ChaseState(prey));
+                    } else {
+                        hunter.moveToward(prey.getPosition(), world, deltaTime);
+                    }
                 }
             } else {
                 animal.wander(world, deltaTime, AnimalState.SEARCHING_FOOD);

@@ -73,7 +73,10 @@ public class UtilityAI {
         if (predatorOpt.isPresent()) {
             double distance = animal.getPosition().distanceTo(predatorOpt.get().getPosition());
             boolean isFleeing = "FLEE_CHAIN".equals(lockedChain);
+            double hungerRatio = animal.getHunger() / animal.getMaxHunger();
+            double recklessnessMultiplier = 1.0 - (hungerRatio * 0.7); // Càng đói càng liều, khoảng cách sợ hãi thu hẹp lại
             double dangerThreshold = isFleeing ? (animal.getVisionRange() * 0.9) : (animal.getVisionRange() * 0.5);
+            dangerThreshold *= recklessnessMultiplier;
             if (distance <= dangerThreshold) return 5000.0;
         }
         return 0;
@@ -83,7 +86,7 @@ public class UtilityAI {
         double hungerRatio = animal.getHunger() / animal.getMaxHunger();
         double thirstRatio = animal.getThirst() / animal.getMaxThirst();
         if (hungerRatio >= 0.90 || thirstRatio >= 0.90) return 0;
-        if (animal.isPredator() && hungerRatio >= 0.45 && world.findBestVisiblePreyFor(animal).isPresent()) return 0;
+        if (animal.isPredator() && hungerRatio >= GameConfig.HUNGER_ALERT_LEVEL && world.findBestVisiblePreyFor(animal).isPresent()) return 0;
         if (animal.getEnergy() <= 0 || animal.getStamina() <= 0) return 6000;
         boolean isResting = "REST_CHAIN".equals(lockedChain);
         if (isResting) {
@@ -114,7 +117,7 @@ public class UtilityAI {
         if (!isEating && hungerRatio < GameConfig.HUNGER_ALERT_LEVEL) return 0;
 
         if (!animal.isPredator() && animal instanceof Herbivore) {
-            Optional<Plant> plantOpt = world.findNearestVisiblePlant(animal.getPosition(), animal.getVisionRange());
+            Optional<Plant> plantOpt = world.findNearestVisiblePlant(animal, animal.getVisionRange());
             if (plantOpt.isPresent()) {
                 Plant plant = plantOpt.get();
                 double distance = animal.getPosition().distanceTo(plant.getPosition());
@@ -130,7 +133,7 @@ public class UtilityAI {
             if (corpseOpt.isPresent()) {
                 DeadAnimal corpse = corpseOpt.get();
                 double distance = animal.getPosition().distanceTo(corpse.getPosition());
-                double eatThreshold = animal.getInteractDistance() + corpse.getSize() * 0.5;
+                double eatThreshold = animal.getInteractDistance() + animal.getSize() * 0.5 + corpse.getSize() * 0.5;
                 if (distance <= eatThreshold) {
                     return hungerRatio * 100;
                 }
@@ -144,12 +147,16 @@ public class UtilityAI {
         double hungerRatio = animal.getHunger() / animal.getMaxHunger();
         boolean isEating = "FOOD_CHAIN".equals(lockedChain);
 
-        if (hungerRatio <= 0.05) return 0;
-        if (!isEating && hungerRatio < 0.45) return 0;
+        boolean hasPackSupport = animal.getPackCombatStrength(world) > animal.getCombatStrength();
+        double startChaseThreshold = hasPackSupport ? GameConfig.HUNGER_ALERT_LEVEL : 0.85;
+        if (!isEating && hungerRatio < startChaseThreshold) return 0;
 
-        Optional<Herbivore> preyOpt = world.findBestVisiblePreyFor(animal);
+        Optional<Animal> preyOpt = world.findBestVisiblePreyFor(animal);
         if (preyOpt.isPresent()) {
-            double distance = animal.getPosition().distanceTo(preyOpt.get().getPosition());
+            Animal prey = preyOpt.get();
+            double strengthToleranceMultiplier = 1.0 + (hungerRatio * 0.5); // Càng đói càng liều, săn cả mục tiêu mạnh hơn
+            if (animal.getPackCombatStrength(world) * strengthToleranceMultiplier < prey.getPackCombatStrength(world)) return 0;
+            double distance = animal.getPosition().distanceTo(prey.getPosition());
             if (distance <= animal.getVisionRange()) return hungerRatio * 80;
         }
         return 0;
@@ -160,7 +167,7 @@ public class UtilityAI {
         boolean isEating = "FOOD_CHAIN".equals(lockedChain);
 
         if (hungerRatio <= 0.05) return 0;
-        if (!isEating && hungerRatio < (animal.isPredator() ? 0.45 : GameConfig.HUNGER_ALERT_LEVEL)) return 0;
+        if (!isEating && hungerRatio < GameConfig.HUNGER_ALERT_LEVEL) return 0; // Đổi ngưỡng bắt đầu tìm thức ăn thành HUNGER_ALERT_LEVEL
 
         if (hungerRatio >= 0.90) return 5000.0 + hungerRatio * 1000.0;
         return hungerRatio * 40;

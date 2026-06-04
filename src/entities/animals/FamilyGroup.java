@@ -4,10 +4,11 @@ import geometry.Vector2;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class FamilyGroup {
     private final String id;
-    private final List<Animal> members = new ArrayList<>();
+    private final List<Animal> members = new CopyOnWriteArrayList<>();
     private boolean active = true;
 
     public FamilyGroup(String id) {
@@ -80,6 +81,16 @@ public class FamilyGroup {
         for (Animal member : members) {
             if (member != null && member.isAlive()) {
                 total += member.getAttackDamage();
+            }
+        }
+        return total;
+    }
+
+    public double getTotalCombatStrength() {
+        double total = 0;
+        for (Animal member : members) {
+            if (member != null && member.isAlive()) {
+                total += member.getCombatStrength();
             }
         }
         return total;

@@ -6,10 +6,12 @@ Triển khai **Strategy Pattern** cho phong cách sinh tồn của từng nhóm 
 
 - `SurvivalStrategy`: interface chiến thuật.
 - `BaseStrategy`: logic sinh tồn chung.
-- `ScaredStrategy`: ưu tiên flee cho animal yếu như rabbit/deer.
+- `ScaredStrategy`: ưu tiên flee cho animal yếu như rabbit/deer/fish.
 - `PassiveStrategy`: dùng cho animal ít chủ động tấn công như elephant.
 - `HunterStrategy`: dùng cho predator như wolf.
-- `AmbushStrategy`: biến thể phục kích/săn mồi nếu cần mở rộng.
+- `AmbushStrategy`: chiến thuật phục kích, đứng im hoặc vờ đi dạo đến khi mồi áp sát (dùng cho Tiger).
+- `AggressiveStrategy`: chiến thuật liều lĩnh cho con mồi khi đói (phớt lờ kẻ địch ở xa để tập trung ăn).
+- `HumanHunterStrategy`: chiến thuật săn bắn có vũ khí tầm xa (dùng cho Hunter).
 
 ## Rule quan trọng
 

@@ -45,6 +45,15 @@ public class AttackState implements State {
             return;
         }
 
+        if (target instanceof Animal) {
+            double hungerRatio = animal.getHunger() / animal.getMaxHunger();
+            double strengthToleranceMultiplier = 1.0 + (hungerRatio * 0.5); // Càng đói càng liều, ít sợ hãi bỏ chạy hơn
+            if (animal.getPackCombatStrength(world) * strengthToleranceMultiplier < ((Animal) target).getPackCombatStrength(world)) {
+                animal.changeState(new FleeState(target));
+                return;
+            }
+        }
+
         if (animal.edgeDistanceTo(target) > animal.getAttackRange()) {
             animal.changeState(new ChaseState(target));
             return;

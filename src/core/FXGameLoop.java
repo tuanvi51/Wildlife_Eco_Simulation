@@ -67,7 +67,8 @@ public class FXGameLoop extends Application {
         });
 
         canvas.setOnMouseClicked(e -> {
-            if (!simulationRunning || world == null || e.getButton() != MouseButton.PRIMARY) return;
+            if (!simulationRunning || world == null || e.getButton() != MouseButton.PRIMARY)
+                return;
             Animal selected = renderer.findAnimalAt(world, e.getX(), e.getY());
             renderer.setSelectedAnimal(selected);
         });
@@ -79,7 +80,8 @@ public class FXGameLoop extends Application {
 
             @Override
             public void handle(long now) {
-                if (!simulationRunning || world == null || simulationEngine == null) return;
+                if (!simulationRunning || world == null || simulationEngine == null)
+                    return;
 
                 if (lastFrameTime == 0) {
                     lastFrameTime = now;
@@ -88,7 +90,8 @@ public class FXGameLoop extends Application {
 
                 double deltaTime = (now - lastFrameTime) / 1_000_000_000.0;
                 lastFrameTime = now;
-                if (deltaTime > 0.05) deltaTime = 0.05;
+                if (deltaTime > 0.05)
+                    deltaTime = 0.05;
 
                 simulationEngine.update(deltaTime);
                 renderer.renderWorld(world);
@@ -104,7 +107,8 @@ public class FXGameLoop extends Application {
 
     private void showMenu() {
         simulationRunning = false;
-        if (timer != null) timer.stop();
+        if (timer != null)
+            timer.stop();
         renderer.setSelectedAnimal(null);
 
         VBox menu = createMenu();
@@ -116,21 +120,29 @@ public class FXGameLoop extends Application {
         Spinner<Integer> deer = spinner(spawnConfig.deer, 0, 80);
         Spinner<Integer> wolves = spinner(spawnConfig.wolves, 0, 40);
         Spinner<Integer> elephants = spinner(spawnConfig.elephants, 0, 30);
+        Spinner<Integer> tigers = spinner(spawnConfig.tigers, 0, 20);
+        Spinner<Integer> hunters = spinner(spawnConfig.hunters, 0, 10);
+        Spinner<Integer> fish = spinner(spawnConfig.fish, 0, 50);
         Spinner<Integer> grass = spinner(spawnConfig.grass, 0, 300);
         Spinner<Integer> trees = spinner(spawnConfig.trees, 0, 80);
         Spinner<Integer> rocks = spinner(spawnConfig.rocks, 0, 80);
+        Spinner<Integer> bushes = spinner(spawnConfig.bushes, 0, 50);
 
         GridPane grid = new GridPane();
         grid.setHgap(12);
-        grid.setVgap(10);
+        grid.setVgap(8);
         grid.setAlignment(Pos.CENTER);
         addRow(grid, 0, "Rabbits", rabbits);
         addRow(grid, 1, "Deer", deer);
         addRow(grid, 2, "Wolves", wolves);
         addRow(grid, 3, "Elephants", elephants);
-        addRow(grid, 4, "Grass", grass);
-        addRow(grid, 5, "Trees", trees);
-        addRow(grid, 6, "Rocks", rocks);
+        addRow(grid, 4, "Tigers", tigers);
+        addRow(grid, 5, "Hunters", hunters);
+        addRow(grid, 6, "Fish", fish);
+        addRow(grid, 7, "Grass", grass);
+        addRow(grid, 8, "Trees", trees);
+        addRow(grid, 9, "Rocks", rocks);
+        addRow(grid, 10, "Bushes", bushes);
 
         Button startButton = new Button("Start Simulation");
         startButton.setDefaultButton(true);
@@ -140,9 +152,13 @@ public class FXGameLoop extends Application {
             spawnConfig.deer = deer.getValue();
             spawnConfig.wolves = wolves.getValue();
             spawnConfig.elephants = elephants.getValue();
+            spawnConfig.tigers = tigers.getValue();
+            spawnConfig.hunters = hunters.getValue();
+            spawnConfig.fish = fish.getValue();
             spawnConfig.grass = grass.getValue();
             spawnConfig.trees = trees.getValue();
             spawnConfig.rocks = rocks.getValue();
+            spawnConfig.bushes = bushes.getValue();
             startSimulation(spawnConfig);
         });
 
@@ -151,12 +167,13 @@ public class FXGameLoop extends Application {
         Label subtitle = new Label("Choose initial entities. Press R in game to return here.");
         subtitle.setStyle("-fx-font-size: 13px; -fx-text-fill: #d9e8d2;");
 
-        VBox menu = new VBox(16, title, subtitle, grid, startButton);
+        VBox menu = new VBox(14, title, subtitle, grid, startButton);
         menu.setAlignment(Pos.CENTER);
-        menu.setPadding(new Insets(24));
+        menu.setPadding(new Insets(20));
         menu.setMaxWidth(460);
-        menu.setMaxHeight(520);
-        menu.setStyle("-fx-background-color: rgba(0, 0, 0, 0.78); -fx-background-radius: 16; -fx-border-color: #d7c65a; -fx-border-radius: 16;");
+        menu.setMaxHeight(680);
+        menu.setStyle(
+                "-fx-background-color: rgba(0, 0, 0, 0.82); -fx-background-radius: 16; -fx-border-color: #d7c65a; -fx-border-radius: 16;");
         return menu;
     }
 

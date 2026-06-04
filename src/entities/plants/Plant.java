@@ -51,8 +51,33 @@ public abstract class Plant extends Entity implements Eatable {
     // [FIXED] Thêm tham số World vào để thoả mãn điều kiện kế thừa từ Entity
     @Override
     public void update(double deltaTime, World world) {
-        if (this.isAlive() && this.growth < this.maxGrowth) {
+        if (!this.isAlive()) return;
+
+        if (this.growth < this.maxGrowth) {
             this.growth = Math.min(this.maxGrowth, this.growth + deltaTime * 2.0);
+        } else {
+            // THUẬT TOÁN TỰ SINH SÔI (Plant Propagation)
+            double spawnChance = "FruitTree".equals(this.name) ? 0.0004 : 0.0018;
+            if (world.isDrought()) {
+                spawnChance *= 0.25; // Giảm sinh sản 4 lần khi hạn hán
+            }
+
+            if (Math.random() < spawnChance * deltaTime) {
+                double range = "FruitTree".equals(this.name) ? 90.0 : 45.0;
+                double angle = Math.random() * Math.PI * 2.0;
+                double distance = 25.0 + Math.random() * range;
+                Vector2 spawnPos = this.position.add(new Vector2(Math.cos(angle), Math.sin(angle)).scale(distance));
+
+                if (world.canPlaceOnLand(spawnPos, this.getSize() * 1.2)) {
+                    Plant offspring;
+                    if ("FruitTree".equals(this.name)) {
+                        offspring = new FruitTree(world.nextPlantId("tree"), spawnPos);
+                    } else {
+                        offspring = new Grass(world.nextPlantId("grass"), spawnPos);
+                    }
+                    world.addPlant(offspring);
+                }
+            }
         }
     }
 }

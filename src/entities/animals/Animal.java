@@ -18,7 +18,15 @@ import java.util.Optional;
 import java.util.Random;
 
 public abstract class Animal extends Entity {
+    public enum MovementType {
+        TERRESTRIAL,
+        AQUATIC,
+        AMPHIBIOUS
+    }
+
+    protected MovementType movementType = MovementType.TERRESTRIAL;
     protected double hunger, thirst, energy, speed;
+    protected double strength;
     protected double maxStamina = 100.0, stamina = maxStamina;
     protected final AnimalSpecies species;
     protected final double baseVisionRange;
@@ -28,6 +36,7 @@ public abstract class Animal extends Entity {
     protected double attackSpeed = 1.5, damage = 20.0;
 
     protected SurvivalStrategy strategy;
+    protected SurvivalStrategy defaultStrategy;
     protected State currentState;
     protected AnimalState state;
 
@@ -77,7 +86,7 @@ public abstract class Animal extends Entity {
     }
 
     public boolean isSurvivalEmergency() {
-        return hunger >= maxHunger * 0.90 || thirst >= maxThirst * 0.90;
+        return getHunger() >= maxHunger * 0.90 || getThirst() >= maxThirst * 0.90;
     }
     // ==========================================
 
@@ -102,6 +111,7 @@ public abstract class Animal extends Entity {
         this.attackRange = species == null ? GameConfig.DEFAULT_ATTACK_RANGE : species.attackRange;
         this.attackSpeed = species == null ? 1.5 : species.attackSpeed;
         this.damage = species == null ? 0.0 : species.damage;
+        this.strength = species == null ? 10.0 : species.strength;
         this.state = AnimalState.IDLE;
         this.wanderDirection = new Vector2(0, 0);
         this.wanderTimer = 0;
@@ -128,13 +138,31 @@ public abstract class Animal extends Entity {
 
     public void setFamilyGroup(FamilyGroup familyGroup) { this.familyGroup = familyGroup; }
 
+    public double getStrength() { return strength; }
+    public double getCombatStrength() { return strength * (health / maxHealth); }
+    public double getFamilyCombatStrength() { return hasFamily() ? familyGroup.getTotalCombatStrength() : getCombatStrength(); }
+
+    public double getPackCombatStrength(World world) {
+        if (world == null || !isPredator()) return getFamilyCombatStrength();
+        double total = 0;
+        double range = getVisionRange() * 1.5;
+        for (Animal other : world.getAnimals()) {
+            if (other.isAlive() && other.getClass() == this.getClass()) {
+                double dist = this.position.distanceTo(other.getPosition());
+                if (dist <= range) {
+                    total += other.getCombatStrength();
+                }
+            }
+        }
+        return total;
+    }
+
     public void synchronizeFamilyStatsFrom(Animal leader) {
         if (leader == null || leader == this) return;
         this.hunger = leader.hunger;
         this.thirst = leader.thirst;
         this.energy = leader.energy;
         this.stamina = leader.stamina;
-        this.health = Math.min(this.maxHealth, leader.health);
         this.state = leader.state;
     }
 
@@ -166,7 +194,20 @@ public abstract class Animal extends Entity {
     public void rest(double amount) { if (amount > 0) energy = Math.min(maxEnergy, energy + amount); }
 
     public void setState(AnimalState state) { if (state != null) this.state = state; }
-    public void setStrategy(SurvivalStrategy strategy) { this.strategy = strategy; }
+    public void setStrategy(SurvivalStrategy strategy) {
+        this.strategy = strategy;
+        if (this.defaultStrategy == null) {
+            this.defaultStrategy = strategy;
+        }
+    }
+    public void restoreDefaultStrategy() {
+        if (this.defaultStrategy != null) {
+            this.strategy = this.defaultStrategy;
+        }
+    }
+    public SurvivalStrategy getDefaultStrategy() { return defaultStrategy; }
+    public MovementType getMovementType() { return movementType; }
+    public void setMovementType(MovementType movementType) { this.movementType = movementType; }
     public State getCurrentState() { return currentState; }
     public void takeDamage(double amount) { super.takeDamage(amount); }
 
@@ -219,12 +260,26 @@ public abstract class Animal extends Entity {
             double terrainModifier = world.getTerrainModifierAt(position);
             double panicMultiplier = emergency ? 1.35 : 1.0;
             double targetSpeed = speed * GameConfig.WANDER_SPEED_MULTIPLIER * panicMultiplier * terrainModifier * Math.max(0.1, speedScale);
-            Vector2 virtualTarget = position.add(wanderDirection.scale(emergency ? 90.0 : 50.0));
+            Vector2 virtualTarget;
+            if (unstuckTimer > 0 && unstuckDirection != null && unstuckDirection.length() > 0) {
+                virtualTarget = this.position.add(unstuckDirection.scale(85.0));
+                targetSpeed = targetSpeed * 0.75;
+                unstuckTimer -= deltaTime;
+            } else {
+                virtualTarget = position.add(wanderDirection.scale(emergency ? 90.0 : 50.0));
+            }
             Vector2 steer = ai.behavior.SteeringBehaviors.seek(this.position, virtualTarget, targetSpeed, this.velocity);
             applySteeringForce(steer, world, targetSpeed, deltaTime);
         } else {
             double panicMultiplier = emergency ? 1.35 : 1.0;
-            velocity = wanderDirection.scale(speed * GameConfig.WANDER_SPEED_MULTIPLIER * panicMultiplier * Math.max(0.1, speedScale));
+            Vector2 dir = wanderDirection;
+            double currentSpeedScale = speedScale;
+            if (unstuckTimer > 0 && unstuckDirection != null && unstuckDirection.length() > 0) {
+                dir = unstuckDirection;
+                currentSpeedScale = currentSpeedScale * 0.75;
+                unstuckTimer -= deltaTime;
+            }
+            velocity = dir.scale(speed * GameConfig.WANDER_SPEED_MULTIPLIER * panicMultiplier * Math.max(0.1, currentSpeedScale));
         }
 
         double decay = emergency ? GameConfig.ENERGY_DECAY_RATE * 1.8 : GameConfig.ENERGY_DECAY_RATE;
@@ -421,13 +476,20 @@ public abstract class Animal extends Entity {
         }
     }
 
-    private void updateReproductionIntent(World world) {
-        visionRange = baseVisionRange;
-        if (!supportsReproduction() || world == null || juvenile || hasFamily()) return;
-
-        if (isBreedingSeason(world)) {
-            visionRange = baseVisionRange * 1.45;
+    private void updateDynamicVisionAndReproduction(World world) {
+        if (world != null) {
+            double hungerRatio = hunger / maxHunger;
+            double thirstRatio = thirst / maxThirst;
+            double maxNeedRatio = Math.max(hungerRatio, thirstRatio);
+            double needMultiplier = 1.0 + (maxNeedRatio * 0.45); // Tầm nhìn mở rộng tối đa +45% khi đói/khát cực hạn
+            double breedMultiplier = isBreedingSeason(world) ? 1.45 : 1.0;
+            double multiplier = Math.min(1.45, Math.max(needMultiplier, breedMultiplier)); // Giới hạn trần 1.45 lần
+            visionRange = baseVisionRange * multiplier;
+        } else {
+            visionRange = baseVisionRange;
         }
+
+        if (!supportsReproduction() || world == null || juvenile || hasFamily()) return;
 
         if (canBreed(world)
             && !detectsPredator(world)
@@ -463,8 +525,7 @@ public abstract class Animal extends Entity {
             if (stamina < maxStamina) stamina += deltaTime * 2.0;
 
             if (hunger > maxHunger * 0.95 || thirst > maxThirst * 0.95) takeDamage(deltaTime * 0.5);
-            scanVisibleWater(world);
-            updateReproductionIntent(world);
+            updateDynamicVisionAndReproduction(world);
 
             if (hasFamily() && !isFamilyLeader()) {
                 updateFamilyFollower(world, deltaTime);
@@ -486,6 +547,19 @@ public abstract class Animal extends Entity {
                 }
                 updateMovementProgress(hadVelocity, deltaTime);
                 return;
+            }
+
+            // Cập nhật bộ não năng động khi đói (Dynamic Strategy Switch)
+            if (this instanceof Herbivore) {
+                if (this.hunger >= this.maxHunger * 0.85) {
+                    if (!(this.strategy instanceof ai.strategy.AggressiveStrategy)) {
+                        this.setStrategy(new ai.strategy.AggressiveStrategy());
+                    }
+                } else if (this.hunger < this.maxHunger * 0.50) {
+                    if (this.strategy instanceof ai.strategy.AggressiveStrategy) {
+                        this.restoreDefaultStrategy();
+                    }
+                }
             }
 
             if (strategy != null && !(currentState instanceof MateSearchState)) strategy.apply(this, world, deltaTime);
@@ -586,7 +660,7 @@ public abstract class Animal extends Entity {
     }
 
     private boolean canMoveTo(World world, Vector2 candidate, double clearance) {
-        return candidate != null && !world.isPositionBlocked(candidate, clearance);
+        return candidate != null && !world.isPositionBlocked(this, candidate, clearance);
     }
 
     protected void applySteeringForce(Vector2 steerForce, World world, double maxSpeed, double deltaTime) {
@@ -594,7 +668,7 @@ public abstract class Animal extends Entity {
             Vector2 boundaryForce = calculateBoundaryAvoidanceForce(world);
             if (boundaryForce.length() > 0) steerForce = steerForce.add(boundaryForce.scale(2.6));
 
-            Vector2 avoidForce = ai.behavior.SteeringBehaviors.obstacleAvoidance(this.position, this.velocity, this.visionRange * 0.4, world);
+            Vector2 avoidForce = ai.behavior.SteeringBehaviors.obstacleAvoidance(this, this.velocity, this.visionRange * 0.4, world);
             if (avoidForce.length() > 0) steerForce = steerForce.add(avoidForce.scale(1.8));
 
             Vector2 separationForce = calculateLocalSeparationForce(world);
@@ -642,7 +716,38 @@ public abstract class Animal extends Entity {
             if (distance <= 0 || distance > Math.max(animalRange, desiredDistance)) continue;
             Vector2 away = this.position.subtract(other.getPosition()).normalize();
             double strength = (desiredDistance - distance) / desiredDistance;
-            force = force.add(away.scale(Math.max(0, strength)));
+
+            // THUẬT TOÁN NHƯỜNG ĐƯỜNG PHÂN CẤP (Hierarchy Yielding)
+            boolean thisIsPredator = this.isPredator();
+            boolean otherIsPredator = other.isPredator();
+            boolean thisIsFearless = this.isFearless();
+            boolean otherIsFearless = other.isFearless();
+
+            int thisPriority = 0;
+            if (thisIsFearless) thisPriority += 2;
+            if (thisIsPredator) thisPriority += 1;
+
+            int otherPriority = 0;
+            if (otherIsFearless) otherPriority += 2;
+            if (otherIsPredator) otherPriority += 1;
+
+            if (thisPriority < otherPriority) {
+                // Loài yếu/nhỏ chủ động nhường đường -> Chịu lực đẩy mạnh hơn để tránh xa
+                force = force.add(away.scale(Math.max(0, strength) * 3.5));
+            } else if (thisPriority > otherPriority) {
+                // Loài mạnh/to có quyền ưu tiên di chuyển -> Hầu như phớt lờ lực đẩy từ con nhỏ
+                force = force.add(away.scale(Math.max(0, strength) * 0.1));
+            } else {
+                // Cùng cấp ưu tiên di chuyển, so sánh kích thước cơ thể
+                if (this.getSize() < other.getSize() * 0.9) {
+                    force = force.add(away.scale(Math.max(0, strength) * 2.5));
+                } else if (this.getSize() > other.getSize() * 1.1) {
+                    force = force.add(away.scale(Math.max(0, strength) * 0.2));
+                } else {
+                    // Kích thước tương đương -> Lực đẩy cân bằng đôi bên
+                    force = force.add(away.scale(Math.max(0, strength)));
+                }
+            }
         }
 
         for (environment.Rock rock : world.getRocks()) {
@@ -725,13 +830,49 @@ public abstract class Animal extends Entity {
     public void increaseEnergy(double amount) { this.rest(amount); }
     public void dealDamageTo(Entity target) {
         if (target == null || !target.isAlive()) return;
-        double attackDamage = getFamilyAttackDamage();
-        if (attackDamage <= 0) return;
+
         if (target instanceof Animal) {
-            ((Animal) target).rememberAttacker(this);
-            GameLogger.logAttack(this, (Animal) target, attackDamage);
+            Animal targetAnimal = (Animal) target;
+            targetAnimal.rememberAttacker(this);
+
+            double strengthSelf = this.getFamilyCombatStrength();
+            double strengthTarget = targetAnimal.getFamilyCombatStrength();
+
+            double baseDmgToTarget = this.getFamilyAttackDamage();
+            double baseDmgToSelf = targetAnimal.getFamilyAttackDamage();
+
+            double dmgToTarget = baseDmgToTarget;
+            double dmgToSelf = 0;
+
+            double totalStrength = strengthSelf + strengthTarget;
+            if (totalStrength > 0) {
+                double ratioSelf = strengthSelf / totalStrength;
+                double ratioTarget = strengthTarget / totalStrength;
+
+                // Scale damage: stronger side deals more and takes less damage.
+                // Multiplying by (ratio/0.5) keeps damage unchanged if strengths are equal.
+                dmgToTarget = baseDmgToTarget * (ratioSelf / 0.5);
+                dmgToSelf = baseDmgToSelf * (ratioTarget / 0.5);
+            }
+
+            // Apply damage to target
+            if (dmgToTarget > 0) {
+                targetAnimal.takeDamage(dmgToTarget);
+                GameLogger.logAttack(this, targetAnimal, dmgToTarget);
+            }
+
+            // Apply retaliatory damage to attacker
+            if (dmgToSelf > 0) {
+                this.takeDamage(dmgToSelf);
+                GameLogger.logAttack(targetAnimal, this, dmgToSelf);
+            }
+        } else {
+            // Target is not an animal (e.g., a plant)
+            double attackDamage = getFamilyAttackDamage();
+            if (attackDamage > 0) {
+                target.takeDamage(attackDamage);
+            }
         }
-        target.takeDamage(attackDamage);
     }
 
     public Entity getCombatTarget() {

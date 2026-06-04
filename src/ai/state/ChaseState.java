@@ -4,6 +4,7 @@ import entities.Entity;
 import entities.animals.Animal;
 import entities.animals.AnimalState;
 import entities.animals.Carnivore;
+import entities.animals.DeadAnimal;
 import world.World;
 
 public class ChaseState implements State {
@@ -31,8 +32,27 @@ public class ChaseState implements State {
         }
 
         if (prey == null || !prey.isAlive()) {
+            if (animal instanceof Carnivore && world != null && prey != null) {
+                DeadAnimal corpse = world.getCorpseOf(prey);
+                if (corpse == null) {
+                    corpse = world.ensureCorpseOf(prey);
+                }
+                if (corpse != null && corpse.isEdible()) {
+                    animal.changeState(new EatingState(corpse));
+                    return;
+                }
+            }
             animal.changeState(new SearchFoodState());
             return;
+        }
+
+        if (prey instanceof Animal) {
+            double hungerRatio = animal.getHunger() / animal.getMaxHunger();
+            double strengthToleranceMultiplier = 1.0 + (hungerRatio * 0.5); // Càng đói càng liều, ít sợ hãi bỏ chạy hơn
+            if (animal.getPackCombatStrength(world) * strengthToleranceMultiplier < ((Animal) prey).getPackCombatStrength(world)) {
+                animal.changeState(new FleeState(prey));
+                return;
+            }
         }
 
         double distanceToPrey = animal.getPosition().distanceTo(prey.getPosition());

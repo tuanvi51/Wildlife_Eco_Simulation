@@ -142,37 +142,63 @@ public class SteeringBehaviors {
         return flee(position, futurePredPos, maxSpeed, currentVelocity);
     }
 
-    // =========================================================
-    // 8. OBSTACLE AVOIDANCE — Radar 3 tia quét né Vật cản tĩnh (Rock & Lake)
-    // =========================================================
-    public static Vector2 obstacleAvoidance(Vector2 position, Vector2 currentVelocity,
+    public static Vector2 obstacleAvoidance(Animal animal, Vector2 currentVelocity,
                                              double lookAhead, World world) {
-        if (position == null || currentVelocity == null || currentVelocity.length() == 0 || world == null) {
+        if (animal == null || animal.getPosition() == null || currentVelocity == null || currentVelocity.length() == 0 || world == null) {
             return new Vector2(0, 0);
         }
 
+        Vector2 position = animal.getPosition();
         Vector2 normVel = currentVelocity.normalize();
         Vector2 aheadPos  = position.add(normVel.scale(lookAhead));
         Vector2 leftPos   = position.add(rotate(normVel, -30).scale(lookAhead * 0.7));
         Vector2 rightPos  = position.add(rotate(normVel, +30).scale(lookAhead * 0.7));
 
-        for (environment.Rock rock : world.getRocks()) {
-            if (!rock.blocksMovement()) continue;
-            if (rock.getPosition().distanceTo(position) > lookAhead + rock.getSize()) continue;
-
-            if (rock.contains(aheadPos) || rock.contains(leftPos) || rock.contains(rightPos)) {
-                return buildAvoidForce(currentVelocity, rock.getPosition(), position);
+        if (animal.getMovementType() == Animal.MovementType.AQUATIC) {
+            // Find the lake that the fish is currently in
+            environment.Lake currentLake = null;
+            for (environment.Lake lake : world.getLakes()) {
+                if (lake.contains(position)) {
+                    currentLake = lake;
+                    break;
+                }
             }
-        }
+            if (currentLake == null) {
+                // Fallback to the nearest lake if somehow pushed out
+                double nearestDist = Double.MAX_VALUE;
+                for (environment.Lake lake : world.getLakes()) {
+                    double dist = position.distanceTo(lake.getPosition());
+                    if (dist < nearestDist) {
+                        nearestDist = dist;
+                        currentLake = lake;
+                    }
+                }
+            }
+            if (currentLake != null) {
+                // If any probe point goes out of the lake, steer back to the lake center
+                if (!currentLake.contains(aheadPos) || !currentLake.contains(leftPos) || !currentLake.contains(rightPos)) {
+                    return seek(position, currentLake.getPosition(), currentVelocity.length(), currentVelocity);
+                }
+            }
+        } else {
+            for (environment.Rock rock : world.getRocks()) {
+                if (!rock.blocksMovement()) continue;
+                if (rock.getPosition().distanceTo(position) > lookAhead + rock.getSize()) continue;
 
-        for (environment.Lake lake : world.getLakes()) {
-            // [FIXED] Phải chặn Radar nếu hồ thực sự cản đường
-            if (!lake.blocksMovement()) continue;
+                if (rock.contains(aheadPos) || rock.contains(leftPos) || rock.contains(rightPos)) {
+                    return buildAvoidForce(currentVelocity, rock.getPosition(), position);
+                }
+            }
 
-            if (lake.getPosition().distanceTo(position) > lookAhead + lake.getSize()) continue;
+            for (environment.Lake lake : world.getLakes()) {
+                // [FIXED] Phải chặn Radar nếu hồ thực sự cản đường
+                if (!lake.blocksMovement()) continue;
 
-            if (lake.contains(aheadPos) || lake.contains(leftPos) || lake.contains(rightPos)) {
-                return buildAvoidForce(currentVelocity, lake.getPosition(), position);
+                if (lake.getPosition().distanceTo(position) > lookAhead + lake.getSize()) continue;
+
+                if (lake.contains(aheadPos) || lake.contains(leftPos) || lake.contains(rightPos)) {
+                    return buildAvoidForce(currentVelocity, lake.getPosition(), position);
+                }
             }
         }
 

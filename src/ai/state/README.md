@@ -13,6 +13,7 @@ Triển khai **State Pattern** cho hành vi tức thời của animal.
 - `FleeState`: chạy trốn predator.
 - `ChaseState`: đuổi target.
 - `AttackState`: tấn công target khi vào bite range.
+- `MateSearchState`: tìm bạn đời tương thích để kết đôi sinh sản.
 - `DeadState`: trạng thái chết.
 
 ## Nguyên tắc

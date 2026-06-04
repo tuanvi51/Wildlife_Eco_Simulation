@@ -6,8 +6,9 @@ Chứa các object và vùng môi trường trong map.
 
 - `Lake`: hồ nước dạng polygon organic, dùng cho drinking và collision.
 - `Rock`: obstacle chặn movement/spawn.
+- `Bush`: bụi rậm, chướng ngại vật cản đường chọn lọc (chỉ chặn các loài lớn, loài nhỏ đi qua bình thường).
 - `TerrainZone`: vùng terrain ảnh hưởng tốc độ/spawn/render.
-- `TerrainType`: enum loại terrain như grass, forest, mud, water.
+- `TerrainType`: enum loại terrain như grass, forest, water.
 - `EnvironmentObject`: base class cho object môi trường.
 
 ## Ghi chú

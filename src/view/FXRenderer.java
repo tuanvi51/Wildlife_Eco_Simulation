@@ -4,6 +4,7 @@ import entities.animals.*;
 import entities.plants.Plant;
 import environment.Lake;
 import environment.Rock;
+import environment.Bush;
 import environment.TerrainType;
 import environment.TerrainZone;
 import geometry.PolygonShape;
@@ -24,8 +25,6 @@ public class FXRenderer {
     private static final Color GRASS_PATTERN = Color.rgb(118, 176, 83, 0.22);
     private static final Color FOREST_COLOR = Color.rgb(20, 76, 34, 0.72);
     private static final Color FOREST_STROKE = Color.rgb(9, 46, 20, 0.9);
-    private static final Color MUD_COLOR = Color.rgb(129, 83, 45, 0.68);
-    private static final Color MUD_STROKE = Color.rgb(83, 49, 24, 0.95);
     private static final Color WATER_ZONE_COLOR = Color.rgb(45, 113, 139, 0.26);
     private static final Color WATER_ZONE_STROKE = Color.rgb(61, 141, 170, 0.65);
     private static final Color LAKE_FILL = Color.rgb(19, 86, 104);
@@ -54,6 +53,9 @@ public class FXRenderer {
         animalRenderConfig.put(Rabbit.class, Color.rgb(186, 220, 143));
         animalRenderConfig.put(Deer.class, Color.rgb(200, 150, 100));
         animalRenderConfig.put(Elephant.class, Color.rgb(145, 140, 110));
+        animalRenderConfig.put(Tiger.class, Color.rgb(235, 110, 25));
+        animalRenderConfig.put(Hunter.class, Color.rgb(190, 100, 210));
+        animalRenderConfig.put(Fish.class, Color.rgb(0, 240, 255)); // Bright neon cyan
     }
 
     public void toggleDebug() { this.showDebug = !this.showDebug; }
@@ -118,6 +120,9 @@ public class FXRenderer {
                 gc.strokeOval(pos.getX() - 26, pos.getY() - 46, 52, 43);
                 gc.setFill(Color.rgb(223, 120, 92));
                 gc.fillOval(pos.getX() - 10, pos.getY() - 34, 12, 12);
+            } else if (plant.getName().equals("Algae")) {
+                gc.setFill(Color.rgb(120, 220, 60));
+                gc.fillOval(pos.getX() - 2.0, pos.getY() - 2.0, 4.0, 4.0);
             } else {
                 gc.setFill(Color.rgb(105, 184, 70));
                 gc.fillOval(pos.getX() - size * 0.5, pos.getY() - size * 0.5, size, size);
@@ -131,6 +136,15 @@ public class FXRenderer {
             gc.setStroke(ROCK_STROKE);
             gc.setLineWidth(1);
             gc.strokeOval(pos.getX() - 12, pos.getY() - 9, 24, 16);
+        }
+
+        for (Bush bush : world.getBushes()) {
+            Vector2 pos = bush.getPosition();
+            gc.setFill(Color.rgb(38, 105, 48, 0.85));
+            gc.fillOval(pos.getX() - 15, pos.getY() - 12, 30, 24);
+            gc.setStroke(Color.rgb(22, 75, 28));
+            gc.setLineWidth(1.5);
+            gc.strokeOval(pos.getX() - 13, pos.getY() - 11, 26, 22);
         }
 
         for (DeadAnimal corpse : world.getCorpses()) {
@@ -148,11 +162,22 @@ public class FXRenderer {
             }
 
             double radius = animal.getSize();
+            if (animal instanceof Fish) {
+                radius = Math.max(10.0, radius * 1.6);
+            }
             gc.setFill(renderColor);
             gc.fillOval(pos.getX() - radius / 2.0, pos.getY() - radius / 2.0, radius, radius);
             gc.setStroke(animal == selectedAnimal ? Color.GOLD : Color.BLACK);
             gc.setLineWidth(animal == selectedAnimal ? 4 : 2);
             gc.strokeOval(pos.getX() - radius / 2.0, pos.getY() - radius / 2.0, radius, radius);
+
+            // Draw vision range circle for selected animal
+            if (animal == selectedAnimal) {
+                gc.setStroke(Color.rgb(255, 215, 0, 0.28)); // Semitransparent Gold
+                gc.setLineWidth(1.5);
+                double vr = animal.getVisionRange();
+                gc.strokeOval(pos.getX() - vr, pos.getY() - vr, vr * 2, vr * 2);
+            }
 
             if (showDebug) {
                 gc.setFont(Font.font("Consolas", 10));
@@ -184,9 +209,6 @@ public class FXRenderer {
         if (zone.getTerrainType() == TerrainType.FOREST) {
             drawPolygon(zone.getShape(), FOREST_COLOR, FOREST_STROKE, 3);
             drawForestTexture(zone);
-        } else if (zone.getTerrainType() == TerrainType.MUD) {
-            drawPolygon(zone.getShape(), MUD_COLOR, MUD_STROKE, 3);
-            drawMudTexture(zone);
         } else if (zone.getTerrainType() == TerrainType.WATER) {
             drawPolygon(zone.getShape(), WATER_ZONE_COLOR, WATER_ZONE_STROKE, 2);
         } else {
@@ -208,18 +230,6 @@ public class FXRenderer {
         }
     }
 
-    private void drawMudTexture(TerrainZone zone) {
-        gc.setStroke(Color.rgb(78, 45, 22, 0.28));
-        gc.setLineWidth(2.0);
-        Vector2 c = zone.getPosition();
-        for (int i = 0; i < 10; i++) {
-            double x = c.getX() - 90 + i * 20;
-            double y = c.getY() - 32 + (i % 3) * 26;
-            if (zone.contains(new Vector2(x, y))) {
-                gc.strokeLine(x, y, x + 22, y + 7);
-            }
-        }
-    }
 
     private void drawTerrainLabel(TerrainZone zone) {
         if (zone == null || zone.getTerrainType() == null) return;
@@ -253,7 +263,7 @@ public class FXRenderer {
         if (selectedAnimal == null || !selectedAnimal.isAlive()) return;
 
         double panelW = 300;
-        double panelH = 178;
+        double panelH = 206;
         double x = canvas.getWidth() - panelW - 16;
         double y = 16;
         if (x < 380) x = Math.max(16, canvas.getWidth() - panelW - 16);
@@ -274,6 +284,7 @@ public class FXRenderer {
         drawBar("Hunger", selectedAnimal.getHunger(), selectedAnimal.getMaxHunger(), x + 14, y + 92, panelW - 28);
         drawBar("Thirst", selectedAnimal.getThirst(), selectedAnimal.getMaxThirst(), x + 14, y + 118, panelW - 28);
         drawBar("Energy", selectedAnimal.getEnergy(), selectedAnimal.getMaxEnergy(), x + 14, y + 144, panelW - 28);
+        drawBar("Strength", selectedAnimal.getCombatStrength(), selectedAnimal.getStrength(), x + 14, y + 170, panelW - 28);
     }
 
     private void drawBar(String label, double value, double max, double x, double y, double width) {

@@ -89,7 +89,7 @@ public class EatingState implements State {
             return;
         }
 
-        double eatRange = carnivore.getInteractDistance() + targetCorpse.getSize() * 0.5;
+        double eatRange = carnivore.getInteractDistance() + carnivore.getSize() * 0.5 + targetCorpse.getSize() * 0.5;
 
         if (carnivore.getPosition().distanceTo(targetCorpse.getPosition()) > eatRange) {
             carnivore.changeState(new SearchFoodState());

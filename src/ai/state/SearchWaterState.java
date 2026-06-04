@@ -24,8 +24,6 @@ public class SearchWaterState implements State {
 
         if (lakeOpt.isPresent()) {
             Lake lake = lakeOpt.get();
-            animal.rememberWaterPosition(lake.getNearestShorePoint(animal.getPosition()));
-
             double drinkRange = animal.getSize() + 5.0;
 
             if (lake.canDrinkFrom(animal.getPosition(), drinkRange)) {
@@ -43,17 +41,7 @@ public class SearchWaterState implements State {
             return;
         }
 
-        Vector2 rememberedWater = animal.getKnownWaterPosition();
-        if (rememberedWater != null) {
-            if (animal.getPosition().distanceTo(rememberedWater) <= animal.getVisionRange() * 0.25) {
-                animal.clearKnownWaterPosition();
-            } else {
-                animal.moveToward(rememberedWater, world, deltaTime);
-                return;
-            }
-        }
-
-        // Không thấy hồ và chưa từng nhớ hồ: panic search bằng wander nhanh hơn.
+        // Không thấy hồ trong tầm nhìn: đi tuần tra tìm kiếm giống như thức ăn.
         animal.wander(world, deltaTime, AnimalState.SEARCHING_WATER);
     }
 

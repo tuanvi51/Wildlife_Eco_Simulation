@@ -64,14 +64,14 @@ public abstract class BaseStrategy implements SurvivalStrategy {
         }
     }
 
-    private void handleTransition(Animal animal, State currentState, String targetChain, State defaultState) {
+    protected void handleTransition(Animal animal, State currentState, String targetChain, State defaultState) {
         boolean isInChain = isStateInChain(currentState, targetChain);
         if (!isInChain) {
             animal.changeState(defaultState);
         }
     }
 
-    private boolean isStateInChain(State state, String chain) {
+    protected boolean isStateInChain(State state, String chain) {
         if (state == null) return false;
         String name = state.getName().toUpperCase();
 

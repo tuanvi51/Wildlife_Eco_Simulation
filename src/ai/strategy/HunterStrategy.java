@@ -34,26 +34,36 @@ public class HunterStrategy extends BaseStrategy {
         // [PREDATOR HUNTING]
         // Sói đói thì CHỦ ĐỘNG săn Herbivore. Không cần Herbivore đánh trước.
         double hungerRatio = animal.getHunger() / animal.getMaxHunger();
-        if (hungerRatio >= 0.45) {
-            Optional<Herbivore> preyOpt = world.findBestVisiblePreyFor(animal);
+        if (hungerRatio >= GameConfig.HUNGER_ALERT_LEVEL) {
+            Optional<Animal> preyOpt = world.findBestVisiblePreyFor(animal);
             if (preyOpt.isPresent() && preyOpt.get().isAlive()) {
-                Herbivore prey = preyOpt.get();
-                double distance = animal.getPosition().distanceTo(prey.getPosition());
+                Animal prey = preyOpt.get();
+                double strengthToleranceMultiplier = 1.0 + (hungerRatio * 0.5); // Càng đói càng liều lĩnh
+                if (animal.getPackCombatStrength(world) * strengthToleranceMultiplier >= prey.getPackCombatStrength(world)) {
+                    double distance = animal.getPosition().distanceTo(prey.getPosition());
 
-                if (distance <= animal.getVisionRange()) {
-                    if (!(currentState instanceof ChaseState) && !(currentState instanceof AttackState)) {
-                        animal.changeState(new ChaseState(prey));
+                    if (distance <= animal.getVisionRange()) {
+                        boolean hasPackSupport = animal.getPackCombatStrength(world) > animal.getCombatStrength();
+                        double startChaseThreshold = hasPackSupport ? GameConfig.HUNGER_ALERT_LEVEL : 0.85;
+                        if (hungerRatio >= startChaseThreshold) {
+                            if (!(currentState instanceof ChaseState) && !(currentState instanceof AttackState)) {
+                                animal.changeState(new ChaseState(prey));
+                            }
+                        } else {
+                            if (!(currentState instanceof SearchFoodState) && !(currentState instanceof AttackState) && !(currentState instanceof ChaseState)) {
+                                animal.changeState(new SearchFoodState());
+                            }
+                        }
+                        return;
                     }
-                    return;
                 }
             }
         }
 
         // [RETALIATION]
-        // Phần này chỉ là phản công nếu về sau có Herbivore nào thật sự gây damage cho sói.
-        // Nó KHÔNG phải điều kiện để sói đi săn.
-        if (animal.getLastAttacker() instanceof Herbivore) {
-            Herbivore attacker = (Herbivore) animal.getLastAttacker();
+        // Phản công bất kỳ kẻ tấn công nào trong tầm nhìn (cả ăn thịt, ăn cỏ lẫn thợ săn)
+        if (animal.getLastAttacker() instanceof Animal) {
+            Animal attacker = (Animal) animal.getLastAttacker();
             double distance = animal.getPosition().distanceTo(attacker.getPosition());
 
             if (attacker.isAlive() && distance <= animal.getVisionRange()) {
