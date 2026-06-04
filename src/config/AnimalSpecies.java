@@ -153,11 +153,11 @@ public class AnimalSpecies {
         23,      // visionRange (2/3 of 35)
         0,       // attackCooldown
         0,       // damage
-        40,      // breeding cycle
-        10,      // breeding starts
-        10,      // breeding duration
-        2,       // min offspring
-        4,       // max offspring
+        360,     // breeding cycle: fish reproduce very rarely to avoid population spikes
+        300,     // breeding starts near the end of the cycle
+        4,       // short breeding duration
+        1,       // min offspring
+        1,       // max offspring
         0.4,     // child size multiplier
         10,      // care required
         5        // strength

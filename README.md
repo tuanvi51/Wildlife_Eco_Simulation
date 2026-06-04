@@ -45,27 +45,46 @@ Dự án đã tích hợp nhiều cơ chế mô phỏng sinh thái phức tạp 
 
 ### 1. Săn mồi theo bầy đàn (Pack Hunting)
 *   **Sức mạnh bầy đàn (`Pack Strength`)**: Thú ăn thịt khi đi gần nhau sẽ tự động phát hiện và cộng dồn sức mạnh chiến đấu của tất cả đồng loại cùng loài trong bán kính mở rộng `1.5 * visionRange`.
-*   **Hỗ trợ đi săn chung**: Khi một cá thể cùng loài phát hiện và rượt đuổi một con mồi lớn (Voi), nó sẽ cộng thêm **`+2000`** điểm ưu tiên mục tiêu và chia sẻ tầm nhìn cho các đồng loại gần đó. Toàn bộ bầy thú ăn thịt sẽ cùng chuyển sang trạng thái `CHASING` để bao vây con mồi.
+*   **Hỗ trợ đi săn chung**: Khi một cá thể cùng loài phát hiện và rượt đuổi một con mồi lớn (Voi), nó sẽ cộng thêm **`+2000`** điểm ưu tiên mục tiêu và chia sẻ tầm nhìn cho các đồng loại gần đó. Toàn bộ bầy thú ăn thịt có thể cùng chuyển sang trạng thái `CHASING` để bao vây con mồi.
 *   **Hạ ngưỡng đi săn**: Thú ăn thịt đi theo đàn sẽ tự tin đi săn và rượt đuổi con mồi lớn ngay khi độ đói đạt mức cảnh báo **`70%`** (thay vì bắt buộc đói tới 90% hoặc 85% như khi đi đơn độc).
 
-### 2. Tránh né đồng loại phân cấp (Hierarchy Yielding)
+### 2. Terrain theo loài và chiến thuật trú rừng
+*   **Forest là lợi thế của herbivore**: Thỏ được tăng tốc mạnh trong forest, các herbivore khác cũng được lợi nhẹ. Predator và hunter bị giảm tốc do cây/bụi rậm cản trở.
+*   **Grassland là lợi thế của predator**: Ở đồng cỏ, predator và hunter di chuyển hiệu quả hơn, còn thỏ không còn lợi thế như trong forest.
+*   **Herbivore chủ động chạy vào rừng**: Khi bị predator đuổi, herbivore trên cạn sẽ tìm forest phù hợp gần đó và chạy về vùng có lợi thế nếu có. Nếu không có forest gần, chúng quay lại hành vi flee thông thường.
+*   **Water không dùng speed rule riêng**: Cá là loài duy nhất di chuyển hợp lệ trong hồ, còn động vật trên cạn đã bị chặn khỏi nước, nên terrain effect chỉ tập trung vào khác biệt giữa đồng cỏ và forest.
+
+### 3. Bộ nhớ nguồn nước
+*   **Ghi nhớ nơi từng uống nước**: Khi vào trạng thái uống hoặc đang uống, động vật lưu lại điểm bờ hồ gần nhất bằng `knownWaterPosition`.
+*   **Tìm lại nguồn nước cũ**: Khi khát lần sau mà không thấy hồ trong tầm nhìn, động vật sẽ đi về nguồn nước đã ghi nhớ thay vì đi lang thang ngẫu nhiên.
+*   **Tự dọn memory lỗi**: Nếu điểm nước đã nhớ bị blocked hoặc không còn hợp lệ, memory sẽ được xóa để tránh kẹt hành vi.
+
+### 4. Tránh né đồng loại phân cấp (Hierarchy Yielding)
 Để tránh tình trạng các thực thể chồng lấn hoặc đẩy nhau hỗn loạn khi di chuyển, thuật toán local separation được phân cấp:
 *   Độ ưu tiên nhường đường: Voi/Thú không sợ hãi (Độ ưu tiên 2) > Thú ăn thịt (Độ ưu tiên 1) > Động vật ăn cỏ nhỏ (Độ ưu tiên 0).
 *   Thực thể có độ ưu tiên thấp hơn (yếu hơn) sẽ chịu lực đẩy tránh né rất mạnh (`3.5x`) để chủ động dạt ra nhường đường cho thực thể mạnh hơn. Thực thể mạnh hơn hầu như phớt lờ lực đẩy từ con yếu.
 *   Nếu cùng cấp độ ưu tiên, thực thể có kích thước cơ thể nhỏ hơn sẽ chủ động tránh né thực thể lớn hơn.
 
-### 3. Sát thương phản hồi đôi bên (Retaliatory Damage)
+### 5. Sát thương phản hồi đôi bên (Retaliatory Damage)
 *   Sát thương gây ra khi chiến đấu không còn là một chiều. Sát thương lên mục tiêu và sát thương phản hồi ngược lại kẻ tấn công được tính toán dựa trên tỷ lệ sức mạnh bầy đàn của đôi bên.
 *   Bên có tổng sức mạnh vượt trội hơn sẽ gây nhiều sát thương hơn và nhận ít sát thương phản hồi hơn. Điều này giúp Voi có khả năng giẫm chết Sói đơn lẻ khi bị tấn công, nhưng sẽ bị khuất phục nếu bị cả bầy Sói/Hổ hợp sức bao vây.
 
-### 4. Tầm nhìn co giãn động (Dynamic Vision Scaling)
+### 6. Tầm nhìn co giãn động (Dynamic Vision Scaling)
 *   Tầm nhìn cơ bản của tất cả các loài động vật được thu hẹp về mức **`2/3`** để tối ưu hóa hiệu năng tính toán Grid của mô phỏng.
 *   Khi động vật đói hoặc khát tăng dần, tầm nhìn của chúng sẽ tự động giãn rộng ra (tối đa **`1.45` lần** tầm nhìn cơ bản) để hỗ trợ quét tìm kiếm thức ăn/nguồn nước ở cự ly xa hơn. Vòng tròn tầm nhìn nét đứt màu vàng xung quanh con vật sẽ tự động co giãn trực quan trên màn hình.
 
-### 5. Ràng buộc môi trường và Bụi rậm chọn lọc
+### 7. Ràng buộc môi trường, map procedural và cân bằng cá
 *   **Địa hình nước**: Cá (`Fish`) và Tảo (`Algae`) bị bắt buộc chỉ được sinh tồn và di chuyển trong phạm vi hồ nước (`Lake`). Động vật trên cạn bình thường không thể đi xuống nước.
 *   **Bụi rậm cản đường chọn lọc**: Bụi rậm (`Bush`) là chướng ngại vật thông minh. Nó cản đường di chuyển của các loài lớn (Voi, Hổ, Nai, Sói, Thợ săn) nhưng cho phép các loài nhỏ (Thỏ, Cá) chạy xuyên qua để trốn thoát hoặc di chuyển dễ dàng.
 *   **Xóa bỏ bùn (Mud)**: Địa hình bùn (`MUD`) trước đây đã được loại bỏ hoàn toàn khỏi hệ thống để đơn giản hóa bản đồ địa hình, đá (`Rock`) được phân bổ tự nhiên trên đất liền.
+*   **Map nhỏ và tùy chỉnh được**: Map mặc định được giảm xuống `2400x1600`; người dùng có thể chỉnh chiều rộng/cao bằng slider ở menu.
+*   **Terrain không còn sát nhau quá mức**: Lake/forest dùng thuật toán placement có khoảng hở và radius an toàn để hạn chế tràn khỏi map.
+*   **Giảm bùng nổ cá**: Cá có số lượng spawn mặc định thấp hơn, slider bị giới hạn thấp hơn, và chu kỳ sinh sản được kéo dài mạnh để giảm nguy cơ lag.
+
+### 8. Toolbar Spawn Entity (Chế độ sáng tạo)
+*   **Thanh công cụ linh hoạt**: Khi mô phỏng đang chạy, một thanh công cụ (Toolbar) xuất hiện ở phía trên cùng màn hình, cho phép người dùng chọn nhanh các loại thực thể.
+*   **Can thiệp thời gian thực**: Người dùng có thể chọn các loài động vật (`Rabbit`, `Wolf`, `Tiger`, `Elephant`...), thực vật (`Grass`, `Tree`) hoặc vật cản (`Rock`, `Bush`) và click trực tiếp vào bản đồ để "thả" chúng vào hệ sinh thái ngay lập tức.
+*   **Quản lý ID thủ công**: Các thực thể được tạo ra từ Toolbar sẽ có tiền tố ID là `manual-`, giúp phân biệt với các thực thể được sinh ra tự động từ hệ thống spawner ban đầu hoặc qua sinh sản tự nhiên.
 
 ---
 
@@ -156,7 +175,20 @@ Tạo thư mục `.vscode` ở root project của bạn và tạo 2 file cấu h
 
 ## V. ĐIỀU KHIỂN & PHÍM TẮT TRONG GAME
 
+### 1. Menu khởi tạo
+*   **Settings menu**: Chọn `Map Width`, `Map Height`, sau đó chọn `Default Mode` hoặc `Advanced Mode`.
+*   **Default Mode**: Chạy mô phỏng bằng số lượng entity mặc định trong `SpawnConfig`, nhưng vẫn dùng kích thước map người dùng đã chọn.
+*   **Advanced Mode**: Mở lớp menu thứ hai để chỉnh số lượng từng entity bằng slider.
+*   **Back** trong Advanced Mode: Quay lại Settings menu để đổi kích thước map hoặc mode.
+
+### 2. Điều khiển trong mô phỏng
 *   `D`: Bật/Tắt hiển thị thông tin gỡ lỗi Overlay (tên thực thể, trạng thái hiện tại, và vòng tròn tầm nhìn động).
-*   `R`: Quay trở lại Menu chính để tùy chỉnh lại số lượng động vật, thực vật, chướng ngại vật ban đầu.
-*   **Chuột trái vào Động vật**: Chọn con vật đó để hiển thị chi tiết Panel sinh học (Health, Hunger, Thirst, Energy, Stamina, State, lockedChain).
+*   `R`: Quay trở lại Menu chính để chọn lại map/mode/entity.
+*   `↑ ↓ ← →`: Di chuyển camera theo các hướng trên bản đồ.
+*   **Chuột phải + kéo**: Kéo camera tự do.
+*   **Cuộn touchpad/chuột thường**: Pan camera theo hướng cuộn.
+*   **Ctrl + cuộn chuột**: Zoom vào/ra tại vị trí con trỏ.
+*   **Pinch zoom**: Zoom native trên touchpad nếu thiết bị hỗ trợ.
+*   **Chuột trái vào Động vật**: Chọn con vật đó để hiển thị panel sinh học (Health, Hunger, Thirst, Energy, Strength, State).
 *   **Chuột trái ra vùng trống**: Bỏ chọn động vật hiện tại.
+*   **Toolbar (Top Center)**: Click chọn biểu tượng thực thể trên thanh công cụ, sau đó click chuột trái vào bản đồ để spawn thực thể đó. Click lại vào biểu tượng trên toolbar để hủy chọn tool.

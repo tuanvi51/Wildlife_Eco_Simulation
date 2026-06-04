@@ -41,7 +41,19 @@ public class SearchWaterState implements State {
             return;
         }
 
-        // Không thấy hồ trong tầm nhìn: đi tuần tra tìm kiếm giống như thức ăn.
+        Vector2 knownWaterPosition = animal.getKnownWaterPosition();
+        if (knownWaterPosition != null) {
+            if (world.isPositionBlocked(animal, knownWaterPosition, world.getMovementClearance(animal))) {
+                animal.clearKnownWaterPosition();
+            } else {
+                animal.moveToward(knownWaterPosition, world, deltaTime);
+                return;
+            }
+        }
+
+        animal.scanVisibleWater(world);
+
+        // Không thấy hồ trong tầm nhìn và chưa có memory: đi tuần tra tìm kiếm giống như thức ăn.
         animal.wander(world, deltaTime, AnimalState.SEARCHING_WATER);
     }
 

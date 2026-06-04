@@ -31,7 +31,8 @@ public abstract class Herbivore extends Animal {
         if (!canDetectPredator(predatorPosition)) return;
 
         state = AnimalState.FLEEING;
-        double maxSpeed = speed * fleeSpeedMultiplier;
+        double terrainModifier = world == null ? 1.0 : world.getTerrainModifierFor(this);
+        double maxSpeed = speed * fleeSpeedMultiplier * terrainModifier;
 
         Vector2 steerForce = ai.behavior.SteeringBehaviors.flee(position, predatorPosition, maxSpeed, velocity);
         applySteeringForce(steerForce, world, maxSpeed, deltaTime);
@@ -49,8 +50,10 @@ public abstract class Herbivore extends Animal {
          if (plant == null || !plant.isAlive() || deltaTime <= 0) return;
 
          state = AnimalState.SEARCHING_FOOD;
-         Vector2 steerForce = ai.behavior.SteeringBehaviors.seek(position, plant.getPosition(), speed, velocity);
-         applySteeringForce(steerForce, world, speed, deltaTime);
+         double terrainModifier = world == null ? 1.0 : world.getTerrainModifierFor(this);
+         double maxSpeed = speed * terrainModifier;
+         Vector2 steerForce = ai.behavior.SteeringBehaviors.seek(position, plant.getPosition(), maxSpeed, velocity);
+         applySteeringForce(steerForce, world, maxSpeed, deltaTime);
     }
 
     public double getDetectionRange() { return detectionRange; }

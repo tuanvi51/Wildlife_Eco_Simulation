@@ -4,6 +4,7 @@ import entities.animals.Animal;
 import entities.animals.AnimalState;
 import entities.animals.Herbivore;
 import entities.Entity;
+import geometry.Vector2;
 import world.World;
 
 public class FleeState implements State {
@@ -37,7 +38,16 @@ public class FleeState implements State {
         }
 
         if (animal instanceof Herbivore) {
-            ((Herbivore) animal).fleeFrom(predator.getPosition(), world, deltaTime);
+            Vector2 refuge = world == null
+                || animal.getMovementType() != Animal.MovementType.TERRESTRIAL
+                ? null
+                : world.findBestForestRefuge(animal, predator.getPosition(), animal.getVisionRange() * 1.25).orElse(null);
+            if (refuge != null) {
+                animal.moveToward(refuge, world, deltaTime);
+                animal.setAnimationState(AnimalState.FLEEING);
+            } else {
+                ((Herbivore) animal).fleeFrom(predator.getPosition(), world, deltaTime);
+            }
         } else {
             animal.fleeFrom(predator.getPosition(), deltaTime);
         }

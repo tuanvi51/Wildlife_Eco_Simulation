@@ -257,7 +257,7 @@ public abstract class Animal extends Entity {
         this.state = animationState != null ? animationState : AnimalState.WANDERING;
 
         if (world != null) {
-            double terrainModifier = world.getTerrainModifierAt(position);
+            double terrainModifier = world.getTerrainModifierFor(this);
             double panicMultiplier = emergency ? 1.35 : 1.0;
             double targetSpeed = speed * GameConfig.WANDER_SPEED_MULTIPLIER * panicMultiplier * terrainModifier * Math.max(0.1, speedScale);
             Vector2 virtualTarget;
@@ -765,11 +765,12 @@ public abstract class Animal extends Entity {
     public void moveToward(Vector2 target, World world, double deltaTime) {
         if (target == null || world == null || deltaTime <= 0) return;
         Vector2 actualTarget = target;
-        double maxSpeed = this.speed;
+        double terrainModifier = world.getTerrainModifierFor(this);
+        double maxSpeed = this.speed * terrainModifier;
 
         if (unstuckTimer > 0 && unstuckDirection != null && unstuckDirection.length() > 0) {
             actualTarget = this.position.add(unstuckDirection.scale(85.0));
-            maxSpeed = this.speed * 0.75;
+            maxSpeed = this.speed * terrainModifier * 0.75;
             unstuckTimer -= deltaTime;
         }
 

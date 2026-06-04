@@ -18,6 +18,8 @@ import entities.plants.Plant;
 import entities.plants.Algae;
 import environment.Lake;
 import environment.Rock;
+import environment.TerrainEffectSystem;
+import environment.TerrainType;
 import environment.TerrainZone;
 import environment.Bush;
 import simulation.SpatialHashGrid;
@@ -501,6 +503,55 @@ public class World {
             }
         }
         return modifier;
+    }
+
+    public double getTerrainModifierFor(Animal animal) {
+        if (animal == null || animal.getPosition() == null) return 1.0;
+
+        double modifier = 1.0;
+        boolean insideTerrainZone = false;
+        for (TerrainZone zone : terrainZones) {
+            if (zone.contains(animal.getPosition())) {
+                insideTerrainZone = true;
+                double zoneModifier = TerrainEffectSystem.getSpeedModifier(
+                    animal,
+                    zone.getTerrainType(),
+                    zone.getSpeedModifier()
+                );
+                modifier = Math.min(modifier, zoneModifier);
+            }
+        }
+        return insideTerrainZone
+            ? modifier
+            : TerrainEffectSystem.getSpeedModifier(animal, TerrainType.GRASS, 1.0);
+    }
+
+    public Optional<Vector2> findBestForestRefuge(Animal animal, Vector2 threatPosition, double searchRange) {
+        if (animal == null || animal.getPosition() == null || threatPosition == null || searchRange <= 0) {
+            return Optional.empty();
+        }
+
+        Vector2 animalPosition = animal.getPosition();
+        Vector2 bestRefuge = null;
+        double bestScore = -Double.MAX_VALUE;
+
+        for (TerrainZone zone : terrainZones) {
+            if (zone.getTerrainType() != TerrainType.FOREST) continue;
+            if (zone.contains(animalPosition)) return Optional.empty();
+
+            Vector2 refuge = zone.getPosition();
+            double distanceToAnimal = animalPosition.distanceTo(refuge);
+            if (distanceToAnimal > searchRange) continue;
+
+            double distanceFromThreat = threatPosition.distanceTo(refuge);
+            double score = distanceFromThreat - distanceToAnimal * 0.75;
+            if (score > bestScore) {
+                bestScore = score;
+                bestRefuge = refuge;
+            }
+        }
+
+        return Optional.ofNullable(bestRefuge);
     }
 
     public boolean isPositionBlocked(Vector2 position, double clearance) {

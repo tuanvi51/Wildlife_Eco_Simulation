@@ -1,84 +1,154 @@
-# Tổng hợp chi tiết tất cả các nội dung đã chỉnh sửa (Thêm mới & Xóa bỏ) 🛠️🐾💻
+# Tổng hợp các thay đổi hiện tại
 
-Dưới đây là bảng tổng hợp chi tiết phân loại rõ ràng những gì **ĐÃ THÊM MỚI / THAY THẾ** và những gì **ĐÃ XÓA BỎ / KHẮC PHỤC** từ đầu đến giờ trong dự án giả lập hệ sinh thái.
-
----
-
-## 1. Cơ chế Săn mồi theo bầy đàn (Pack Hunting)
-
-*   ➕ **ĐÃ THÊM MỚI / THAY THẾ**:
-    *   **Thêm mới hàm tính sức mạnh bầy đàn (`Animal.java`)**: Tạo phương thức `getPackCombatStrength(World world)` để cộng dồn sức mạnh của tất cả đồng loại cùng loài trong bán kính mở rộng `1.5 * visionRange`.
-    *   **Thêm cơ chế cộng điểm ưu tiên săn chung (`World.java`)**: Cộng thêm **`+2000.0`** điểm ưu tiên vào điểm chọn mục tiêu của các con đồng loại gần đó khi có một cá thể cùng loài đang rượt đuổi/tấn công con mồi đó.
-    *   **Thêm chia sẻ tầm nhìn (`World.java`)**: Cho phép thú ăn thịt nhắm mục tiêu vào con mồi ngoài tầm nhìn của nó nếu có đồng loại đang rượt đuổi/tấn công con mồi đó ở gần.
-    *   **Thay thế kiểm tra sức mạnh**: Chuyển đổi toàn bộ các hàm so sánh lực lượng trong `UtilityAI.java`, `HunterStrategy.java`, `AmbushStrategy.java`, `ChaseState.java` và `AttackState.java` sang sử dụng `getPackCombatStrength(world)`.
-*   ➖ **ĐÃ XÓA BỎ / KHẮC PHỤC**:
-    *   **Xóa bỏ kiểm tra sức mạnh cá thể đơn lẻ**: Loại bỏ việc sử dụng `getCombatStrength()` (chỉ tính sức mạnh cá nhân con vật) khi quyết định đi săn hoặc bỏ chạy. Sói/Hổ đi lẻ không dám tấn công voi, nhưng đi theo bầy sẽ không còn bỏ chạy mà cùng hợp sức tấn công.
+Tài liệu này tổng hợp trạng thái mới nhất của dự án sau các chỉnh sửa gần đây, tập trung vào các thay đổi so với bản mô tả cũ trong tài liệu trước đó.
 
 ---
 
-## 2. Loại bỏ Địa hình Bùn (Mud Terrain Removal)
+## 1. Menu khởi tạo mô phỏng 2 lớp
 
-*   ➕ **ĐÃ THÊM MỚI / THAY THẾ**:
-    *   **Thay thế cơ chế spawn đá (`WorldSpawner.java`)**: Đá (`Rock`) trước đây spawn trong vùng bùn nay được spawn ngẫu nhiên trên mặt đất khô ráo thông qua `getValidLandPosition()`.
-*   ➖ **ĐÃ XÓA BỎ / KHẮC PHỤC**:
-    *   **Xóa bỏ loại địa hình MUD (`TerrainType.java`)**: Loại bỏ hoàn toàn hằng số `MUD` khỏi enum `TerrainType`.
-    *   **Xóa bỏ sinh vùng bùn (`WorldSpawner.java`)**: Loại bỏ logic sinh vùng bùn `TerrainType.MUD` trên bản đồ.
-    *   **Xóa bỏ vẽ bùn (`FXRenderer.java`)**: Loại bỏ logic vẽ vùng địa hình bùn trong giao diện JavaFX.
-
----
-
-## 3. Điều chỉnh Tầm nhìn Động vật (Vision Range Modifications)
-
-*   ➕ **Thành phần vision động (`Animal.java`)**:
-    *   **Thêm tầm nhìn động theo nhu cầu**: Cập nhật hàm `updateDynamicVisionAndReproduction()` để mở rộng tầm nhìn của động vật lên tối đa **`1.45` lần** tầm nhìn gốc khi chúng đói và khát (tỉ lệ thuận với mức độ đói khát).
-*   ➖ **Cắt giảm tầm nhìn cơ bản (`AnimalSpecies.java`)**:
-    *   **Xóa bỏ và giảm tầm nhìn cơ bản của tất cả các loài xuống còn 2/3**:
-        *   Sói (Wolf): Giảm từ 130 xuống **87**.
-        *   Thỏ (Rabbit): Giảm từ 65 xuống **43**.
-        *   Nai (Deer): Giảm từ 100 xuống **67**.
-        *   Voi (Elephant): Giảm từ 115 xuống **77**.
-        *   Hổ (Tiger): Giảm từ 115 xuống **77**.
-        *   Thợ săn (Hunter): Giảm từ 130 xuống **87**.
-        *   Cá (Fish): Giảm từ 35 xuống **23**.
+*   **Settings menu**:
+    *   Tách màn hình menu đầu tiên thành lớp cấu hình tổng quát.
+    *   Người dùng chọn `Map Width` và `Map Height` bằng dropdown.
+    *   Có hai chế độ:
+        *   `Default Mode`: dùng số lượng entity hardcode trong `SpawnConfig`.
+        *   `Advanced Mode`: chuyển sang lớp cấu hình nâng cao.
+*   **Advanced menu**:
+    *   Chỉ hiện khi người dùng chọn `Advanced Mode`.
+    *   Cho phép chỉnh số lượng từng entity bằng slider: thỏ, nai, sói, voi, hổ, thợ săn, cá, cỏ, cây, đá, bụi, hồ, forest.
+    *   Có nút `Back` để quay lại lớp settings.
+*   **Tác động code**:
+    *   `FXGameLoop.java` chuyển từ menu một lớp sang `createSettingsMenu()` và `createAdvancedMenu()`.
+    *   `SpawnConfig.java` có thêm `worldWidth`, `worldHeight`.
+    *   `World` được tạo theo kích thước map người dùng chọn thay vì chỉ dùng hằng số cố định.
 
 ---
 
-## 4. Sửa lỗi động vật đi lang thang (Wandering) bị kẹt
+## 2. Cân bằng map và terrain procedural
 
-*   ➕ **ĐÃ THÊM MỚI / THAY THẾ**:
-    *   **Thêm logic gỡ kẹt vào đi lang thang (`Animal.java`)**: Tích hợp kiểm tra `unstuckTimer` và bẻ lái theo hướng gỡ kẹt `unstuckDirection` trong phương thức `wanderWithSpeedScale()`.
-    *   **Thêm giảm tốc khi gỡ kẹt**: Giảm tốc độ di chuyển đi lang thang xuống `0.75` lần và hướng điểm virtualTarget chệch theo hướng gỡ kẹt khi phát hiện bị kẹt trong lúc đi lang thang.
-*   ➖ **ĐÃ XÓA BỎ / KHẮC PHỤC**:
-    *   **Xóa bỏ hành vi đứng im vô lý**: Loại bỏ hoàn toàn tình trạng động vật đi lang thang đâm đầu vào bờ hồ, cây cối, đá, biên bản đồ rồi đứng im thụ động cho đến khi đói/khát chạm 70% mới chịu bẻ lái. Bây giờ chúng tự động bẻ lái thoát ra ngay lập tức dưới 1 giây.
-
----
-
-## 5. Cân bằng sức mạnh Động vật ăn cỏ (Herbivores)
-
-*   ➕ **ĐÃ THÊM MỚI / THAY THẾ**:
-    *   **Thêm sức mạnh mới cho Nai**: Đặt sức mạnh của Nai (`DEER`) là **`20`** (dưới ngưỡng 24).
-*   ➖ **ĐÃ XÓA BỎ / KHẮC PHỤC**:
-    *   **Xóa bỏ sức mạnh cũ của Nai**: Loại bỏ giá trị sức mạnh cũ là **`40`** trong file cấu hình `AnimalSpecies.java`. Giúp giảm lượng sát thương phản hồi của Nai lên thú ăn thịt khi bị săn đuổi.
-
----
-
-## 6. Cải tiến tìm kiếm và rượt đuổi con mồi lớn (Voi) khi đi theo bầy
-
-*   ➕ **ĐÃ THÊM MỚI / THAY THẾ**:
-    *   **Thêm logic bầy đàn vào quét mục tiêu (`World.java`)**: Cho phép thú ăn thịt quét và phát hiện ra fearless prey (Voi) khi đói đạt **`70%`** (`GameConfig.HUNGER_ALERT_LEVEL`) nếu có bầy đàn ở gần.
-    *   **Thêm hạ ngưỡng chase động (`UtilityAI.java`, `AmbushStrategy.java`, `HunterStrategy.java`, `SearchFoodState.java`)**: Kích hoạt rượt đuổi nhanh (`ChaseState`) ngay từ mức đói **`70%`** (thay vì 85%) khi phát hiện có đồng bọn đi cùng.
-    *   **Thay thế thuật toán tìm mồi của Hổ (`AmbushStrategy.java`)**: Chuyển sang dùng `findBestVisiblePreyFor` thông minh thay vì `findNearestVisiblePrey` thô sơ.
-*   ➖ **ĐÃ XÓA BỎ / KHẮC PHỤC**:
-    *   **Xóa bỏ rào cản đói 90%**: Loại bỏ điều kiện bắt buộc thú săn mồi phải đói đến **`90%`** mới được phép nhắm vào voi khi có đồng bọn hỗ trợ.
-    *   **Xóa bỏ rào cản chase 85%**: Loại bỏ điều kiện bắt buộc thú săn mồi phải đói đến **`85%`** mới được phép rượt đuổi nhanh khi đi theo bầy.
-    *   **Xóa bỏ tình trạng phớt lờ Voi**: Khắc phục triệt để việc bầy hổ đứng đầy xung quanh voi nhưng coi voi như không khí và chỉ đi lang thang kiếm ăn.
+*   **Map mặc định nhỏ hơn**:
+    *   `GameConfig.WORLD_WIDTH` giảm còn `2400`.
+    *   `GameConfig.WORLD_HEIGHT` giảm còn `1600`.
+*   **Terrain bớt sát nhau**:
+    *   `WorldSpawner.java` thêm cơ chế đặt terrain theo footprint.
+    *   Lake và forest không còn spawn hoàn toàn độc lập kiểu random dễ sát nhau.
+    *   Nếu map quá chật để đạt khoảng hở lý tưởng, thuật toán chọn vị trí có khoảng trống tốt nhất.
+*   **Coverage terrain được giảm lại**:
+    *   Lake coverage giảm còn khoảng `10%`.
+    *   Forest coverage giảm còn khoảng `28%`.
+*   **Chống terrain tràn biên**:
+    *   Lake/forest dùng placement radius lớn hơn radius render của blob organic.
+    *   Shape organic có khoảng an toàn để ít bị văng khỏi rìa map khi người dùng chọn map nhỏ.
 
 ---
 
-## 7. Sửa lỗi chập chờn trạng thái (Jittering) giữa Tìm thức ăn và Tìm nước
+## 3. Camera và tương tác viewport
 
-*   ➕ **ĐÃ THÊM MỚI / THAY THẾ**:
-    *   **Thay thế kiểm tra khẩn cấp sinh tồn (`Animal.java`)**: Trong phương thức `isSurvivalEmergency()`, thay đổi việc dùng biến thành viên trực tiếp sang gọi các getter `getHunger()` và `getThirst()` (để đồng bộ hoàn toàn với chỉ số gia đình/bầy đàn).
-*   ➖ **ĐÃ XÓA BỎ / KHẮC PHỤC**:
-    *   **Xóa bỏ sự không nhất quán giữa AI và Strategy**: Loại bỏ việc `BaseStrategy`/`UtilityAI` sử dụng chỉ số gia đình để đánh giá nhu cầu, trong khi `isSurvivalEmergency()` lại sử dụng chỉ số cá thể.
-    *   **Xóa bỏ lỗi reset lockedChain liên tục**: Khắc phục tình trạng con vật hết năng lượng bị reset `lockedChain` liên tục từng frame dẫn đến việc nhảy trạng thái chập chờn từng frame giữa `SEARCHING_FOOD` và `SEARCHING_WATER`.
+*   **Giữ camera pan/zoom**:
+    *   Phím mũi tên vẫn pan camera.
+    *   Chuột phải kéo vẫn pan camera.
+    *   Touchpad scroll thường pan camera.
+    *   `Ctrl + scroll` zoom.
+    *   Pinch zoom vẫn hoạt động.
+*   **Zoom theo vị trí con trỏ**:
+    *   `Camera.zoomAt(...)` giúp zoom vào điểm người dùng đang trỏ, không ép zoom vào tâm map.
+*   **Map size động**:
+    *   Khi map size thay đổi từ menu, camera constraint cập nhật theo kích thước world hiện tại.
+
+---
+
+## 4. Terrain ảnh hưởng tốc độ theo loài
+
+*   **Thêm `TerrainEffectSystem.java`**:
+    *   Tách luật terrain thành class riêng trong package `environment`.
+    *   Không rải logic `if rabbit/predator` vào từng state hoặc từng animal.
+*   **Forest**:
+    *   Thỏ nhanh hơn rõ rệt trong forest.
+    *   Herbivore khác được lợi nhẹ.
+    *   Predator và hunter bị giảm tốc do bụi rậm/cây cối.
+*   **Grassland**:
+    *   Predator và hunter có lợi thế tốc độ.
+    *   Thỏ hơi bất lợi hơn so với khi ở forest.
+*   **Water không còn rule tốc độ riêng**:
+    *   Cá là loài duy nhất di chuyển hợp lệ trong hồ.
+    *   Động vật trên cạn vốn đã bị chặn khỏi nước, nên water speed modifier đã được bỏ khỏi `TerrainEffectSystem`.
+*   **Áp dụng vào nhiều kiểu di chuyển**:
+    *   Wander.
+    *   Move/search chung.
+    *   Predator chase.
+    *   Herbivore flee.
+    *   Herbivore move toward plant.
+
+---
+
+## 5. Herbivore biết chạy vào rừng khi bị săn
+
+*   **Thêm tìm nơi trú rừng**:
+    *   `World.findBestForestRefuge(...)` chọn forest phù hợp theo hai yếu tố:
+        *   Gần herbivore.
+        *   Xa predator.
+*   **FleeState được nâng cấp**:
+    *   Herbivore trên cạn ưu tiên chạy về forest gần đó nếu đang bị predator đuổi.
+    *   Nếu không có forest gần, hoặc đã ở trong forest, nó dùng flee logic cũ.
+    *   Fish/aquatic bị loại khỏi cơ chế này.
+*   **Ý nghĩa gameplay**:
+    *   Forest không chỉ là vùng bonus tốc độ thụ động.
+    *   Herbivore chủ động tìm lợi thế terrain khi nguy hiểm.
+
+---
+
+## 6. Bộ nhớ nguồn nước hoạt động đúng
+
+*   **Lỗi cũ**:
+    *   `knownWaterPosition` tồn tại trong `Animal`, nhưng `SearchWaterState` không dùng.
+    *   `DrinkingState` không lưu lại vị trí hồ sau khi uống.
+*   **Sửa mới**:
+    *   Khi vào `DrinkingState` hoặc đang uống, animal lưu shore point của lake bằng `rememberWaterPosition(...)`.
+    *   Khi tìm nước mà không thấy hồ trong vision, `SearchWaterState` kiểm tra `knownWaterPosition`.
+    *   Nếu memory hợp lệ, animal đi tới nguồn nước cũ thay vì wander random.
+    *   Nếu memory point bị blocked, memory bị clear để tránh kẹt.
+
+---
+
+## 7. Giảm bùng nổ số lượng cá
+
+*   **Spawn ban đầu**:
+    *   `SpawnConfig.fish` giảm từ số lượng cao trước đó xuống `2`.
+    *   Slider fish trong Advanced Mode giới hạn tối đa `40` thay vì mức rất cao.
+*   **Sinh sản**:
+    *   `AnimalSpecies.FISH` breeding cycle tăng lên `360s`.
+    *   Breeding window chỉ còn `4s`.
+    *   Mỗi lần sinh sản chỉ sinh `1` cá con.
+*   **Mục tiêu**:
+    *   Cá không có thiên địch tự nhiên ngoài hunter nên cần hạn chế overpopulation.
+    *   Giảm nguy cơ lag do số lượng fish tăng quá nhanh.
+
+---
+
+## 8. Toolbar Spawn Entity - Tiện ích sáng tạo trong game
+
+*   **Thanh công cụ Top Center**:
+    *   Khi vào simulation, một HBox toolbar xuất hiện phía trên cùng màn hình.
+    *   Chứa các nút biểu tượng cho: Rabbit, Deer, Wolf, Elephant, Tiger, Hunter, Grass, Tree, Rock, Bush.
+*   **Cơ chế Click-to-Spawn**:
+    *   Người dùng click chọn một loại tool trên thanh công cụ (nút sẽ đổi màu sang vàng `GOLD` để báo hiệu đang chọn).
+    *   Sau đó click chuột trái vào bất kỳ vị trí nào trên bản đồ để sinh ra thực thể đó tại tọa độ thế giới tương ứng.
+    *   Hỗ trợ spawn liên tục nhiều thực thể cùng loại cực nhanh.
+*   **Thiết kế kỹ thuật**:
+    *   Sử dụng enum `SpawnTool` để quản lý các loại tool.
+    *   Logic click chuột trái trong `FXGameLoop.java` ưu tiên xử lý spawn nếu có tool đang chọn, nếu không mới thực hiện chọn (select) động vật.
+    *   ID của thực thể spawn thủ công có dạng `manual-[type]-[sequence]`.
+
+---
+
+## 9. Các cơ chế nền vẫn được giữ
+
+*   Pack hunting và chia sẻ mục tiêu/tầm nhìn giữa predator cùng loài.
+*   Sát thương phản hồi hai chiều dựa trên tương quan sức mạnh.
+*   Dynamic vision scaling theo đói/khát.
+*   Xóa mud terrain.
+*   Lake chặn động vật trên cạn, fish chỉ sống trong lake.
+*   Bush chặn chọn lọc theo loại/kích thước thực thể.
+*   Dead animal/corpse là nguồn thức ăn cho carnivore.
+*   Gỡ kẹt movement và local separation phân cấp.
+
+---

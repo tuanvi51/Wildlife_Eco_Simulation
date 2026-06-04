@@ -1,6 +1,9 @@
 package core;
 
 public class SpawnConfig {
+    public int worldWidth = 2400;
+    public int worldHeight = 1350;
+
     public int rabbits = 15;
     public int deer = 12;
     public int wolves = 4;

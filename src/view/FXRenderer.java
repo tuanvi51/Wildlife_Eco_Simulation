@@ -21,6 +21,7 @@ import java.util.Map;
 
 public class FXRenderer {
 
+    private static final Color VOID_COLOR = Color.rgb(20, 25, 20);
     private static final Color BG_COLOR = Color.rgb(91, 151, 73);
     private static final Color GRASS_PATTERN = Color.rgb(118, 176, 83, 0.22);
     private static final Color FOREST_COLOR = Color.rgb(25, 87, 39, 0.62);
@@ -81,7 +82,8 @@ public class FXRenderer {
     public void renderWorld(World world, Camera camera) {
         if (world == null || camera == null) return;
 
-        gc.setFill(BG_COLOR);
+        // --- Render Background (Void) ---
+        gc.setFill(VOID_COLOR);
         gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
 
         gc.save();
@@ -90,6 +92,15 @@ public class FXRenderer {
         gc.translate(canvas.getWidth() / 2, canvas.getHeight() / 2);
         gc.scale(camera.getZoom(), camera.getZoom());
         gc.translate(-camera.getX(), -camera.getY());
+
+        // --- Render Map Floor ---
+        gc.setFill(BG_COLOR);
+        gc.fillRect(0, 0, world.getWidth(), world.getHeight());
+        
+        // --- Render Border ---
+        gc.setStroke(Color.rgb(0, 0, 0, 0.45));
+        gc.setLineWidth(2.0 / camera.getZoom());
+        gc.strokeRect(0, 0, world.getWidth(), world.getHeight());
 
         drawGrassBasePattern(world);
 
@@ -243,8 +254,8 @@ public class FXRenderer {
         gc.setFill(Color.rgb(220, 220, 220));
         gc.fillText(String.format("Entities: Animals [%d] | Plants [%d] | Rocks [%d]",
             world.getAnimals().size(), world.getPlants().size(), world.getRocks().size()), 20, 30);
-        gc.fillText(String.format("          Corpses [%d] | Zoom %.2fx | Cam(%.0f, %.0f)", 
-            world.getCorpses().size(), camera.getZoom(), camera.getX(), camera.getY()), 20, 50);
+        gc.fillText(String.format("          Corpses [%d] | Zoom %.2fx",
+            world.getCorpses().size(), camera.getZoom()), 20, 50);
         gc.fillText(String.format("World Time: %02d:%02d",
             (int) (world.getElapsedTimeSeconds() / 60),
             (int) (world.getElapsedTimeSeconds() % 60)), 20, 70);

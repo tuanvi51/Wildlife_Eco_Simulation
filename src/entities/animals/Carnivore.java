@@ -25,7 +25,8 @@ public abstract class Carnivore extends Animal {
         if (preyPosition == null || !alive || deltaTime <= 0) return;
         if (energy <= 0 && hunger < maxHunger * 0.70) return;
         state = AnimalState.CHASING;
-        double maxSpeed = speed * chaseSpeedMultiplier;
+        double terrainModifier = world == null ? 1.0 : world.getTerrainModifierFor(this);
+        double maxSpeed = speed * chaseSpeedMultiplier * terrainModifier;
 
         Vector2 steerForce = ai.behavior.SteeringBehaviors.seek(position, preyPosition, maxSpeed, velocity);
         applySteeringForce(steerForce, world, maxSpeed, deltaTime);

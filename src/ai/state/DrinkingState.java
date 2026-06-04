@@ -15,8 +15,12 @@ public class DrinkingState implements State {
 
     @Override
     public void enter(Animal animal) {
+        if (animal == null) return;
         animal.setVelocity(new Vector2(0, 0));
         animal.setAnimationState(AnimalState.DRINKING);
+        if (lake != null && !lake.isDry()) {
+            animal.rememberWaterPosition(lake.getNearestShorePoint(animal.getPosition()));
+        }
     }
 
     @Override
@@ -40,6 +44,7 @@ public class DrinkingState implements State {
 
         double actualWater = lake.drink(10.0 * deltaTime);
         animal.drink(actualWater * 2.0);
+        animal.rememberWaterPosition(lake.getNearestShorePoint(animal.getPosition()));
 
         if (animal.getThirst() <= 0) {
             animal.changeState(new WanderState());
