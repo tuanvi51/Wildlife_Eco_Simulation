@@ -30,6 +30,13 @@ public class AttackState implements State {
         if (animal == null || target == null)
             return;
 
+        // Hủy tấn công nếu bị đe dọa bởi kẻ khác (không phải mục tiêu đang đánh)
+        entities.Entity threat = animal.getActiveThreat(world);
+        if (threat != null && threat != target && threat.isAlive()) {
+            animal.changeState(new FleeState(threat));
+            return;
+        }
+
         if (animal.getFamilyAttackDamage() <= 0) {
             animal.changeState(new WanderState());
             return;

@@ -39,15 +39,10 @@ public class EatingState implements State {
         animal.setVelocity(new Vector2(0, 0));
         animal.setAnimationState(AnimalState.EATING);
 
-        // Ngừng ăn nếu bị tấn công
-        entities.Entity attacker = animal.getLastAttacker();
-        if (attacker != null && attacker.isAlive()) {
-            animal.changeState(new FleeState(attacker));
-            return;
-        }
-
-        if (animal.detectsPredatorWithinDangerRange(world)) {
-            animal.changeState(new FleeState(animal.getNearestPredator(world)));
+        // Ngừng ăn nếu bị đe dọa hoặc tấn công
+        entities.Entity threat = animal.getActiveThreat(world);
+        if (threat != null && threat.isAlive()) {
+            animal.changeState(new FleeState(threat));
             return;
         }
 

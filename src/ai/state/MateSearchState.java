@@ -8,7 +8,7 @@ import world.World;
 public class MateSearchState implements State {
     private Animal initialPartner;
     private double mateTimer = 0.0;
-    private double stateTimeoutTimer = 0.0; // [FIXED] Tránh kẹt ghép đôi vô tận
+    private double stateTimeoutTimer = 0.0; // Tránh kẹt ghép đôi vô tận
     private static final double MATE_DURATION_SECONDS = 1.5;
     private static final double STATE_TIMEOUT_SECONDS = 12.0;
 
@@ -41,8 +41,15 @@ public class MateSearchState implements State {
             return;
         }
 
+        // Bừng tỉnh nếu bị đe dọa hoặc tấn công
+        entities.Entity threat = animal.getActiveThreat(world);
+        if (threat != null && threat.isAlive()) {
+            animal.changeState(new FleeState(threat));
+            return;
+        }
+
         // Nếu bản thân gặp nguy hiểm hoặc đói khát khẩn cấp thì hủy ghép đôi
-        if (!animal.canBreed(world) || animal.isSurvivalEmergency() || animal.detectsPredator(world)) {
+        if (!animal.canBreed(world) || animal.isSurvivalEmergency()) {
             animal.changeState(new WanderState());
             return;
         }

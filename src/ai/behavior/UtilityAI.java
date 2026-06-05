@@ -109,6 +109,8 @@ public class UtilityAI {
         double recklessnessMultiplier = 1.0 - (hungerRatio * 0.7); // Càng đói càng liều, khoảng cách sợ hãi thu hẹp lại
 
         entities.Entity attacker = animal.getLastAttacker() != null ? animal.getLastAttacker() : animal.getChasingOrAttackingPredator(world);
+        boolean isFleeing = animal.getCurrentState() != null && "FLEEING".equals(animal.getCurrentState().getName());
+
         if (attacker != null) {
             if (attacker.isAlive()) {
                 // Predator only flees from stronger attacker
@@ -116,6 +118,9 @@ public class UtilityAI {
                     animal.getPackCombatStrength(world) < ((Animal) attacker).getPackCombatStrength(world)) {
                     double distance = animal.getPosition().distanceTo(attacker.getPosition());
                     double safeDistance = animal.getBaseVisionRange() * 1.3 * recklessnessMultiplier;
+                    if (isFleeing) {
+                        safeDistance *= 1.25; // Hysteresis to match FleeState exit distance
+                    }
                     if (distance <= safeDistance) {
                         return 5000.0;
                     }
@@ -131,8 +136,7 @@ public class UtilityAI {
                 Carnivore predator = predatorOpt.get();
                 if (animal.getPackCombatStrength(world) < predator.getPackCombatStrength(world)) {
                     double distance = animal.getPosition().distanceTo(predator.getPosition());
-                    boolean isFleeing = "FLEE_CHAIN".equals(lockedChain);
-                    double dangerThreshold = isFleeing ? (animal.getBaseVisionRange() * 1.3) : (animal.getVisionRange() * 0.55);
+                    double dangerThreshold = isFleeing ? (animal.getBaseVisionRange() * 1.3 * 1.25) : (animal.getVisionRange() * 0.55);
                     dangerThreshold *= recklessnessMultiplier;
                     if (distance <= dangerThreshold)
                         return 5000.0;
@@ -146,8 +150,7 @@ public class UtilityAI {
                 animal.getVisionRange());
         if (predatorOpt.isPresent()) {
             double distance = animal.getPosition().distanceTo(predatorOpt.get().getPosition());
-            boolean isFleeing = "FLEE_CHAIN".equals(lockedChain);
-            double dangerThreshold = isFleeing ? (animal.getBaseVisionRange() * 1.3) : (animal.getVisionRange() * 0.55);
+            double dangerThreshold = isFleeing ? (animal.getBaseVisionRange() * 1.3 * 1.25) : (animal.getVisionRange() * 0.55);
             dangerThreshold *= recklessnessMultiplier;
             if (distance <= dangerThreshold)
                 return 5000.0;
@@ -156,6 +159,13 @@ public class UtilityAI {
     }
 
     private static double calculateSleepScore(Animal animal, World world, String lockedChain) {
+        boolean isResting = animal.getCurrentState() != null && "RESTING".equals(animal.getCurrentState().getName());
+        
+        // Hysteresis: force sleep if the animal is currently resting and has not recovered at least 30% stamina
+        if (isResting && animal.getStamina() < 30.0) {
+            return 6000;
+        }
+
         double hungerRatio = animal.getHunger() / animal.getMaxHunger();
         double thirstRatio = animal.getThirst() / animal.getMaxThirst();
         if (hungerRatio >= 0.90 || thirstRatio >= 0.90)
@@ -165,7 +175,6 @@ public class UtilityAI {
             return 0;
         if (animal.getEnergy() <= 0 || animal.getStamina() <= 0)
             return 6000;
-        boolean isResting = "REST_CHAIN".equals(lockedChain);
         
         double baseScore = 0;
         if (world.isNight() && !animal.isNocturnal()) {
@@ -195,7 +204,7 @@ public class UtilityAI {
 
     private static double calculateDrinkScore(Animal animal, World world, String lockedChain) {
         double thirstRatio = animal.getThirst() / animal.getMaxThirst();
-        boolean isDrinking = "WATER_CHAIN".equals(lockedChain);
+        boolean isDrinking = animal.getCurrentState() != null && "DRINKING".equals(animal.getCurrentState().getName());
 
         if (thirstRatio <= 0.05)
             return 0;
@@ -214,7 +223,7 @@ public class UtilityAI {
 
     private static double calculateEatScore(Animal animal, World world, String lockedChain) {
         double hungerRatio = animal.getHunger() / animal.getMaxHunger();
-        boolean isEating = "FOOD_CHAIN".equals(lockedChain);
+        boolean isEating = animal.getCurrentState() != null && "EATING".equals(animal.getCurrentState().getName());
 
         if (hungerRatio <= 0.05)
             return 0;
@@ -252,7 +261,10 @@ public class UtilityAI {
         if (!animal.isPredator())
             return 0;
         double hungerRatio = animal.getHunger() / animal.getMaxHunger();
-        boolean isEating = "FOOD_CHAIN".equals(lockedChain);
+        boolean isEating = animal.getCurrentState() != null && 
+            ("EATING".equals(animal.getCurrentState().getName()) || 
+             "CHASING".equals(animal.getCurrentState().getName()) || 
+             "SEARCHING_FOOD".equals(animal.getCurrentState().getName()));
 
         boolean hasPackSupport = animal.getPackCombatStrength(world) > animal.getCombatStrength();
         double startChaseThreshold = hasPackSupport ? GameConfig.HUNGER_ALERT_LEVEL : 0.85;
@@ -275,7 +287,10 @@ public class UtilityAI {
 
     private static double calculateSeekFoodScore(Animal animal, World world, String lockedChain) {
         double hungerRatio = animal.getHunger() / animal.getMaxHunger();
-        boolean isEating = "FOOD_CHAIN".equals(lockedChain);
+        boolean isEating = animal.getCurrentState() != null && 
+            ("EATING".equals(animal.getCurrentState().getName()) || 
+             "SEARCHING_FOOD".equals(animal.getCurrentState().getName()) || 
+             "CHASING".equals(animal.getCurrentState().getName()));
 
         if (hungerRatio <= 0.05)
             return 0;
@@ -289,7 +304,9 @@ public class UtilityAI {
 
     private static double calculateSeekWaterScore(Animal animal, World world, String lockedChain) {
         double thirstRatio = animal.getThirst() / animal.getMaxThirst();
-        boolean isSeekingWater = "WATER_CHAIN".equals(lockedChain);
+        boolean isSeekingWater = animal.getCurrentState() != null && 
+            ("DRINKING".equals(animal.getCurrentState().getName()) || 
+             "SEARCHING_WATER".equals(animal.getCurrentState().getName()));
 
         if (thirstRatio <= 0.05)
             return 0;

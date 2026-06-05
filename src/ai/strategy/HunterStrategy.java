@@ -20,8 +20,8 @@ public class HunterStrategy extends BaseStrategy {
 
         State currentState = animal.getCurrentState();
 
-        // Nếu đang kiệt sức nghỉ thì để BaseStrategy xử lý hồi phục, không ép combat.
-        if (currentState instanceof RestState) {
+        // Nếu đang kiệt sức nghỉ hoặc đang tìm nước/uống nước thì để BaseStrategy xử lý nhu cầu, không ép combat.
+        if (currentState instanceof RestState || isStateInChain(currentState, "WATER_CHAIN")) {
             super.apply(animal, world, deltaTime);
             return;
         }

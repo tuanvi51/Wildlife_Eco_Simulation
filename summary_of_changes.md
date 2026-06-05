@@ -166,3 +166,51 @@ Tài liệu này tổng hợp trạng thái mới nhất của dự án sau các
 *   Gỡ kẹt movement và local separation phân cấp.
 
 ---
+
+## 11. Các bản vá lỗi AI hành vi và chống lặp trạng thái (AI Behavior Fixes & Hysteresis)
+
+Để nâng cấp độ ổn định của hệ sinh thái hoang dã, chúng ta đã sửa đổi các lỗi logic và bổ sung các cơ chế chống dao động hành vi sau:
+
+*   **Sửa lỗi hồi đói giả tạo của con non (Family group stats synchronization fix)**:
+    *   Sửa lỗi hàm `synchronizeFamilyStatsFrom()` trong `Animal.java` ghi đè chỉ số thể chất của con non thành chỉ số của con đầu đàn, gây chết đói giả lập.
+    *   Hiện tại, con non chỉ đồng bộ hoạt cảnh hoạt họa (`state`), còn đói khát được chia sẻ thực tế qua `FamilyGroup.shareFood()` khi con đầu đàn tìm được thức ăn.
+*   **Chống chập chờn Chạy trốn và Kiếm ăn/uống (Flee hysteresis 1.25x)**:
+    *   Tích hợp hệ số trễ hysteresis `1.25x` cho khoảng cách trốn thoát an toàn ở cả `FleeState` và bộ chấm điểm của `UtilityAI.java`.
+    *   Động vật chạy trốn sẽ chỉ dừng chạy khi đã bỏ xa kẻ săn mồi hoàn toàn, ngăn chặn lặp trạng thái chạy - đứng liên tục mỗi frame.
+*   **Chống dao động Đói - Khát (Utility AI Behavior Lock)**:
+    *   Khi thú đi tìm cỏ hoặc đi tìm nước, bộ não sẽ gán khóa trạng thái `FOOD_CHAIN` hoặc `WATER_CHAIN`, cộng thêm **`+2000`** điểm thưởng khóa hành vi.
+    *   Hành vi chỉ dừng lại khi nhu cầu được giải quyết xong dưới `5%` hoặc nhu cầu còn lại chạm ngưỡng nguy kịch `90%`, tránh tình trạng đứng im quay đầu đổi hướng liên tục do điểm số tương đương nhau.
+*   **Ưu tiên xác chết có sẵn (Carcass eating priority)**:
+    *   Thú săn đang rượt đuổi mồi sống (`ChaseState`) nếu đi ngang qua xác chết ăn được trong phạm vi gần (dưới 50% tầm nhìn hoặc trong tầm ăn) sẽ hủy đuổi mồi sống để quay lại ăn xác chết nhằm tối ưu hóa thể lực.
+*   **Bộ đếm mất dấu mồi mềm (Chase soft lost target timer 1.5s)**:
+    *   Khi con mồi chạy khuất tầm nhìn nhẹ, thú săn trong `ChaseState` sẽ duy trì đuổi theo hướng cũ trong **`1.5 giây`** thay vì dừng lại ngay lập tức, ngăn ngừa lặp trạng thái đuổi - mất dấu liên tục.
+*   **Tránh kẹt ngủ khi đó đói khẩn cấp (RestState minimum stamina wake threshold 30%)**:
+    *   Động vật ngủ lả do cạn năng lượng/thể lực khi bị đói khẩn cấp chạm ngưỡng nguy kịch (`>= 90%`) sẽ chỉ thức dậy đi kiếm ăn khi thể lực tích lũy tối thiểu đạt **`30%`** (mất khoảng 0.6 giây mô phỏng), đảm bảo nó có đủ sức di chuyển mà không bị Utility AI bắt đi ngủ lại ngay lập tức.
+*   **Phân biệt giữa Ngủ Sinh Học và Ngủ do Kiệt Sức (Biological Sleep vs Exhaustion Nap)**:
+    *   *Giấc ngủ sinh học (Biological Sleep)*: Diễn ra vào pha ngủ sinh học của từng loài (ví dụ: ban đêm với thỏ, ban ngày với sói). Tốc độ hồi phục đặt ở mức chậm/vừa phải (`12.0`/giây) để giấc ngủ diễn ra tự nhiên (kéo dài khoảng 4-8 giây). Động vật sẽ ngủ xuyên đêm (hoặc xuyên ngày) và không tự ý thức dậy giữa đêm kể cả khi đầy năng lượng, trừ khi bị tấn công hoặc đói khát khẩn cấp.
+    *   *Giấc ngủ phục hồi khi kiệt sức (Exhaustion Nap)*: Diễn ra ngoài giờ ngủ sinh học khi động vật bị kiệt sức (năng lượng hoặc thể lực về 0 do đi săn/chạy trốn). Tốc độ hồi phục được đẩy lên mức rất nhanh (`45.0`/giây) giúp động vật nhanh chóng hồi sức (khoảng 1.5 - 2 giây) rồi thức dậy tiếp tục đi kiếm ăn/săn bắn, tránh nằm ngủ quá lâu làm mất cơ hội sinh tồn.
+*   **Bừng tỉnh tự vệ trong trạng thái cam kết / ghép đôi (Threat Abortion Fix)**:
+    *   *Lỗi cũ:* Khi sói hay động vật ăn thịt ở chế độ ghép đôi (`MATE_SEARCHING`) hoặc các trạng thái cam kết (`ChaseState`, `AttackState`, `EatingState`, `DrinkingState`, `RestState`), chúng bỏ qua bộ não chiến thuật. Đồng thời hàm `detectsPredator()` trả về `false` đối với mọi loài ăn thịt, khiến sói bị cắn chết từ sau lưng mà vẫn cắm đầu ghép đôi hay cắn xé mồi.
+    *   *Giải pháp:* Thêm hàm `getActiveThreat(world)` vào `Animal.java` để phát hiện mọi mối đe dọa (bị cắn trực tiếp, bị con khác săn đuổi, kẻ săn mồi mạnh hơn đi vào tầm nguy hiểm). Tích hợp hàm này để động vật trong mọi trạng thái lập tức hủy hành vi hiện tại để chuyển sang trốn chạy/tự vệ (loại trừ trường hợp con mồi cắn trả nhẹ khi đang cắn xé nó).
+
+---
+
+## 12. Tinh chỉnh logic máy trạng thái nâng cao & An toàn gia đình (Advanced State Machine & Family Safety Fixes)
+
+Để giải quyết triệt để các lỗi logic chập chờn và hành vi phản xạ sinh tồn yếu của một số loài, các thay đổi sau đã được áp dụng:
+
+*   **Tách biệt trạng thái ngủ và tránh lặp chớp nháy (Nap flickering loop fix)**:
+    *   *Bổ sung:* Lưu cờ `biologicalSleep` ngay khi vào `RestState`.
+    *   *Ngủ sinh học*: Chỉ thức giấc khi hết đêm/ngày (hết pha ngủ) và thể lực đạt `>= 50.0`.
+    *   *Ngủ trưa (Nap)*: Chỉ thức dậy khi sạc đầy cả hai chỉ số (`energy >= 95%` và `stamina >= 95%`), không bị bật dậy nửa chừng khi stamina chạm 50.0 dẫn đến lặp thức/ngủ liên tục mỗi frame.
+*   **Ghép đôi bừng tỉnh tức thời (Mate Search Threat Bypass)**:
+    *   Động vật đang trong trạng thái ghép đôi (`MATE_SEARCHING`) khi bị đe dọa hoặc tấn công sẽ chuyển thẳng sang `FleeState(threat)` thay vì chuyển trung gian qua `WanderState`, giúp phản ứng né tránh mối nguy lập tức.
+*   **Cơ chế tự vệ của thành viên đàn (Family Followers Safety)**:
+    *   *Tự vệ độc lập:* Followers (con non/thành viên bầy) đang theo leader nếu phát hiện mối đe dọa áp sát sẽ tự động kích hoạt trạng thái chạy trốn `FleeState` thay vì đi theo leader một cách thụ động như trước.
+    *   *Chạy trốn đồng tốc:* Khi thủ lĩnh đang hoảng loạn chạy trốn (`FLEEING`), followers di chuyển đuổi theo leader ở tốc độ tối đa (`FLEE_SPEED_MULTIPLIER` * normal speed) để giữ vững liên kết bầy đàn và thoát khỏi vùng nguy hiểm cùng nhau.
+*   **Vá lỗi phớt lờ thợ săn khi quá đói trong Chiến thuật Aggressive (AggressiveStrategy Fix)**:
+    *   *Sửa lỗi:* Động vật ăn cỏ khi chuyển sang chiến thuật liều lĩnh do đói (`AggressiveStrategy`) chỉ tìm kiếm thú ăn thịt `Carnivore` mà bỏ qua Thợ săn (`Hunter`) và kẻ tấn công trực tiếp.
+    *   *Giải pháp:* Đã điều chỉnh `AggressiveStrategy` để kiểm tra mối nguy hại đang hoạt động (`getActiveThreat`). Nếu bị bất kỳ ai tấn công hoặc truy đuổi (kể cả Thợ săn), động vật sẽ lập tức chạy trốn (`FleeState`), chỉ bỏ qua mối nguy khi kẻ săn mồi ở xa và không có tấn công trực tiếp.
+
+
+---

@@ -26,6 +26,13 @@ public class ChaseState implements State {
 
     @Override
     public void execute(Animal animal, World world, double deltaTime) {
+        // Hủy rượt đuổi nếu bị đe dọa bởi kẻ khác (không phải con mồi đang đuổi)
+        entities.Entity threat = animal.getActiveThreat(world);
+        if (threat != null && threat != prey && threat.isAlive()) {
+            animal.changeState(new FleeState(threat));
+            return;
+        }
+
         if (animal.getEnergy() <= 0 && !animal.isSurvivalEmergency()) {
             animal.changeState(new RestState());
             return;
@@ -44,6 +51,22 @@ public class ChaseState implements State {
             }
             animal.changeState(new SearchFoodState());
             return;
+        }
+
+        // Ưu tiên ăn xác chết gần hơn hoặc ngay trước mắt thay vì tiếp tục đuổi con mồi sống
+        // (chỉ chuyển đổi khi xác chết ở khoảng cách cực gần <= 50% tầm nhìn để tránh lặp)
+        if (animal instanceof Carnivore && world != null) {
+            java.util.Optional<DeadAnimal> corpseOpt = world.findNearestVisibleCorpse(animal.getPosition(), animal.getVisionRange());
+            if (corpseOpt.isPresent() && corpseOpt.get().isEdible()) {
+                DeadAnimal corpse = corpseOpt.get();
+                double distToCorpse = animal.getPosition().distanceTo(corpse.getPosition());
+                double eatThreshold = animal.getInteractDistance() + animal.getSize() * 0.5 + corpse.getSize() * 0.5;
+
+                if (distToCorpse <= eatThreshold || distToCorpse <= animal.getVisionRange() * 0.5) {
+                    animal.changeState(new SearchFoodState());
+                    return;
+                }
+            }
         }
 
         if (prey instanceof Animal) {
@@ -67,7 +90,7 @@ public class ChaseState implements State {
 
         if (distanceToPrey > softLoseDistance) {
             lostTargetTimer += deltaTime;
-            if (lostTargetTimer >= 0.45) {
+            if (lostTargetTimer >= 1.5) {
                 animal.changeState(new SearchFoodState());
                 return;
             }

@@ -34,7 +34,7 @@ public class AmbushStrategy extends BaseStrategy {
                     if (distance <= animal.getAttackRange() * 3.0) {
                         State currentState = animal.getCurrentState();
 
-                        if (currentState instanceof RestState) {
+                        if (currentState instanceof RestState || isStateInChain(currentState, "WATER_CHAIN")) {
                             super.apply(animal, world, deltaTime);
                             return;
                         }

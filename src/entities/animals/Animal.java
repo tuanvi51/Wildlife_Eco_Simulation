@@ -7,6 +7,7 @@ import ai.state.State;
 import ai.state.WanderState;
 import ai.state.DeadState;
 import ai.state.MateSearchState;
+import ai.state.FleeState;
 import entities.Entity;
 import environment.Lake;
 import geometry.Vector2;
@@ -264,10 +265,6 @@ public abstract class Animal extends Entity {
     public void synchronizeFamilyStatsFrom(Animal leader) {
         if (leader == null || leader == this)
             return;
-        this.hunger = leader.hunger;
-        this.thirst = leader.thirst;
-        this.energy = leader.energy;
-        this.stamina = leader.stamina;
         this.state = leader.state;
     }
 
@@ -683,7 +680,15 @@ public abstract class Animal extends Entity {
         double followDistance = juvenile ? 34.0 : 54.0;
         double distance = position.distanceTo(leader.getPosition());
         if (distance > followDistance) {
-            moveToward(leader.getPosition(), world, deltaTime);
+            if (leaderState == AnimalState.FLEEING) {
+                // Di chuyển nhanh hơn để bắt kịp leader đang chạy trốn
+                double terrainModifier = world.getTerrainModifierFor(this);
+                double maxSpeed = this.speed * GameConfig.FLEE_SPEED_MULTIPLIER * terrainModifier;
+                Vector2 steer = ai.behavior.SteeringBehaviors.seek(this.position, leader.getPosition(), maxSpeed, this.velocity);
+                applySteeringForce(steer, world, maxSpeed, deltaTime);
+            } else {
+                moveToward(leader.getPosition(), world, deltaTime);
+            }
         } else {
             velocity = new Vector2(0, 0);
         }
@@ -759,7 +764,13 @@ public abstract class Animal extends Entity {
             updateDynamicVisionAndReproduction(world);
 
             if (hasFamily() && !isFamilyLeader()) {
-                updateFamilyFollower(world, deltaTime);
+                // Phản ứng nguy hiểm cho cả follower trong đàn
+                entities.Entity followerThreat = getActiveThreat(world);
+                if (followerThreat != null && followerThreat.isAlive()) {
+                    changeState(new FleeState(followerThreat));
+                } else {
+                    updateFamilyFollower(world, deltaTime);
+                }
                 boolean hadVelocity = velocity != null && velocity.length() > 0;
                 if (velocity != null && velocity.length() > 0) {
                     moveWithCollision(deltaTime, world);
@@ -1191,6 +1202,38 @@ public abstract class Animal extends Entity {
             return distance <= dangerThreshold;
         }
         return false;
+    }
+
+    public Entity getActiveThreat(World world) {
+        if (!alive || world == null)
+            return null;
+        if (lastAttacker != null && lastAttacker.isAlive())
+            return lastAttacker;
+
+        Animal chasing = getChasingOrAttackingPredator(world);
+        if (chasing != null && chasing.isAlive())
+            return chasing;
+
+        if (isFearless())
+            return null;
+
+        java.util.Optional<Carnivore> predatorOpt = world.findNearestVisiblePredator(this.position, this.visionRange);
+        if (predatorOpt.isPresent()) {
+            Carnivore predator = predatorOpt.get();
+            if (!isPredator() || getPackCombatStrength(world) < predator.getPackCombatStrength(world)) {
+                double distance = this.position.distanceTo(predator.getPosition());
+                double hungerRatio = this.hunger / this.maxHunger;
+                double recklessnessMultiplier = 1.0 - (hungerRatio * 0.7);
+                double dangerThreshold = this.visionRange * 0.55 * recklessnessMultiplier;
+                if (distance <= dangerThreshold)
+                    return predator;
+            }
+        }
+        return null;
+    }
+
+    public boolean isUnderAttackOrThreatened(World world) {
+        return getActiveThreat(world) != null;
     }
 
     public Animal getChasingOrAttackingPredator(World world) {
