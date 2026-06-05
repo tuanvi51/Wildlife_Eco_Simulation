@@ -16,7 +16,8 @@ public abstract class Plant extends Entity implements Eatable {
         this.growth = maxGrowth;
     }
 
-    public Plant(String id, String name, Vector2 position, int p1, int p2, int p3, int p4, double maxHealth, int maxGrowth) {
+    public Plant(String id, String name, Vector2 position, int p1, int p2, int p3, int p4, double maxHealth,
+            int maxGrowth) {
         super(id, name, position, (double) p1, maxHealth);
         this.maxGrowth = maxGrowth;
         this.growth = maxGrowth;
@@ -26,8 +27,13 @@ public abstract class Plant extends Entity implements Eatable {
         return this.consume(amount);
     }
 
-    public double getGrowth() { return this.growth; }
-    public double getMaxGrowth() { return this.maxGrowth; }
+    public double getGrowth() {
+        return this.growth;
+    }
+
+    public double getMaxGrowth() {
+        return this.maxGrowth;
+    }
 
     @Override
     public boolean hasResource() {
@@ -36,7 +42,8 @@ public abstract class Plant extends Entity implements Eatable {
 
     @Override
     public double consume(double amount) {
-        if (!hasResource()) return 0;
+        if (!hasResource())
+            return 0;
 
         double actualEaten = Math.min(amount, this.growth);
         this.growth -= actualEaten;
@@ -51,7 +58,8 @@ public abstract class Plant extends Entity implements Eatable {
     // [FIXED] Thêm tham số World vào để thoả mãn điều kiện kế thừa từ Entity
     @Override
     public void update(double deltaTime, World world) {
-        if (!this.isAlive()) return;
+        if (!this.isAlive())
+            return;
 
         if (this.growth < this.maxGrowth) {
             this.growth = Math.min(this.maxGrowth, this.growth + deltaTime * 2.0);
@@ -68,10 +76,20 @@ public abstract class Plant extends Entity implements Eatable {
                 double distance = 25.0 + Math.random() * range;
                 Vector2 spawnPos = this.position.add(new Vector2(Math.cos(angle), Math.sin(angle)).scale(distance));
 
-                if (world.canPlaceOnLand(spawnPos, this.getSize() * 1.2)) {
+                double clearance = this.getSize() * 1.2;
+                boolean canPlace = false;
+                if ("Algae".equals(this.name)) {
+                    canPlace = !world.isPositionBlocked(this, spawnPos, clearance);
+                } else {
+                    canPlace = world.canPlaceOnLand(spawnPos, clearance);
+                }
+
+                if (canPlace) {
                     Plant offspring;
                     if ("FruitTree".equals(this.name)) {
                         offspring = new FruitTree(world.nextPlantId("tree"), spawnPos);
+                    } else if ("Algae".equals(this.name)) {
+                        offspring = new Algae(world.nextPlantId("algae"), spawnPos);
                     } else {
                         offspring = new Grass(world.nextPlantId("grass"), spawnPos);
                     }

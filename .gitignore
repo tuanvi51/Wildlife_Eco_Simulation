@@ -5,6 +5,10 @@
 !src/
 !src/**
 !README.md
+!detailed_code_diff.md
+!summary_of_changes.md
+!summary_of_changes_no_code.md
+!comparison_with_original_code.md
 !.gitignore
 !LICENSE
 !LICENSE.*

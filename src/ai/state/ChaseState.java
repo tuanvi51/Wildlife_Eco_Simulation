@@ -49,7 +49,8 @@ public class ChaseState implements State {
         if (prey instanceof Animal) {
             double hungerRatio = animal.getHunger() / animal.getMaxHunger();
             double strengthToleranceMultiplier = 1.0 + (hungerRatio * 0.5); // Càng đói càng liều, ít sợ hãi bỏ chạy hơn
-            if (animal.getPackCombatStrength(world) * strengthToleranceMultiplier < ((Animal) prey).getPackCombatStrength(world)) {
+            if (animal.getPackCombatStrength(world) * strengthToleranceMultiplier < ((Animal) prey)
+                    .getPackCombatStrength(world)) {
                 animal.changeState(new FleeState(prey));
                 return;
             }
@@ -93,8 +94,11 @@ public class ChaseState implements State {
     }
 
     @Override
-    public void exit(Animal animal) {}
+    public void exit(Animal animal) {
+    }
 
     @Override
-    public String getName() { return "CHASING"; }
+    public String getName() {
+        return "CHASING";
+    }
 }

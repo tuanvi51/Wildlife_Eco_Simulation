@@ -39,7 +39,14 @@ public class EatingState implements State {
         animal.setVelocity(new Vector2(0, 0));
         animal.setAnimationState(AnimalState.EATING);
 
-        if (animal.detectsPredator(world)) {
+        // Ngừng ăn nếu bị tấn công
+        entities.Entity attacker = animal.getLastAttacker();
+        if (attacker != null && attacker.isAlive()) {
+            animal.changeState(new FleeState(attacker));
+            return;
+        }
+
+        if (animal.detectsPredatorWithinDangerRange(world)) {
             animal.changeState(new FleeState(animal.getNearestPredator(world)));
             return;
         }
@@ -113,7 +120,8 @@ public class EatingState implements State {
     }
 
     @Override
-    public void exit(Animal animal) {}
+    public void exit(Animal animal) {
+    }
 
     @Override
     public String getName() {

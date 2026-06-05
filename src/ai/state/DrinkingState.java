@@ -15,7 +15,8 @@ public class DrinkingState implements State {
 
     @Override
     public void enter(Animal animal) {
-        if (animal == null) return;
+        if (animal == null)
+            return;
         animal.setVelocity(new Vector2(0, 0));
         animal.setAnimationState(AnimalState.DRINKING);
         if (lake != null && !lake.isDry()) {
@@ -37,7 +38,14 @@ public class DrinkingState implements State {
             return;
         }
 
-        if (animal.detectsPredator(world)) {
+        // Ngừng uống nước nếu bị tấn công
+        entities.Entity attacker = animal.getLastAttacker();
+        if (attacker != null && attacker.isAlive()) {
+            animal.changeState(new FleeState(attacker));
+            return;
+        }
+
+        if (animal.detectsPredatorWithinDangerRange(world)) {
             animal.changeState(new FleeState(animal.getNearestPredator(world)));
             return;
         }
@@ -52,8 +60,11 @@ public class DrinkingState implements State {
     }
 
     @Override
-    public void exit(Animal animal) {}
+    public void exit(Animal animal) {
+    }
 
     @Override
-    public String getName() { return "DRINKING"; }
+    public String getName() {
+        return "DRINKING";
+    }
 }

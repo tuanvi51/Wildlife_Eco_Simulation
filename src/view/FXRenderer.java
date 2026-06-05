@@ -31,6 +31,8 @@ public class FXRenderer {
     private static final Color WATER_ZONE_STROKE = Color.rgb(61, 141, 170, 0.65);
     private static final Color LAKE_FILL = Color.rgb(19, 86, 104);
     private static final Color LAKE_STROKE = Color.rgb(103, 182, 199, 0.74);
+    private static final Color LAKE_DRY_FILL = Color.rgb(148, 124, 100);
+    private static final Color LAKE_DRY_STROKE = Color.rgb(110, 90, 70, 0.82);
     private static final Color ROCK_FILL = Color.rgb(84, 89, 79);
     private static final Color ROCK_STROKE = Color.rgb(111, 118, 104);
     private static final Color DEFAULT_ANIMAL_COLOR = Color.WHITE;
@@ -112,7 +114,11 @@ public class FXRenderer {
         }
         drawForestCanopyPoints(world);
         for (Lake lake : world.getLakes()) {
-            drawPolygon(lake.getShape(), LAKE_FILL, LAKE_STROKE, 4);
+            if (lake.isDry()) {
+                drawPolygon(lake.getShape(), LAKE_DRY_FILL, LAKE_DRY_STROKE, 4);
+            } else {
+                drawPolygon(lake.getShape(), LAKE_FILL, LAKE_STROKE, 4);
+            }
         }
 
         for (Plant plant : world.getPlants()) {
@@ -192,6 +198,12 @@ public class FXRenderer {
                 gc.setFill(Color.WHITE);
                 gc.fillText(animal.getName() + " [" + animal.getState() + "]", pos.getX() + 8, pos.getY() - 6);
             }
+        }
+
+        // Lớp phủ ban đêm (Night Overlay)
+        if (world.isNight()) {
+            gc.setFill(Color.rgb(0, 0, 15, 0.45));
+            gc.fillRect(0, 0, world.getWidth(), world.getHeight());
         }
 
         gc.restore();

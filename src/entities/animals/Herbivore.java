@@ -34,7 +34,9 @@ public abstract class Herbivore extends Animal {
         double terrainModifier = world == null ? 1.0 : world.getTerrainModifierFor(this);
         double maxSpeed = speed * fleeSpeedMultiplier * terrainModifier;
 
-        Vector2 steerForce = ai.behavior.SteeringBehaviors.flee(position, predatorPosition, maxSpeed, velocity);
+        Vector2 smartFleeDir = calculateSmartFleeDirection(predatorPosition, world);
+        Vector2 desiredVelocity = smartFleeDir.scale(maxSpeed);
+        Vector2 steerForce = desiredVelocity.subtract(velocity);
         applySteeringForce(steerForce, world, maxSpeed, deltaTime);
 
         energy = Math.max(0, energy - deltaTime * 4);
@@ -42,7 +44,8 @@ public abstract class Herbivore extends Animal {
 
     public boolean canEatPlant(Plant plant) {
         if (plant == null || !plant.isAlive()) return false;
-        return position.distanceTo(plant.getPosition()) <= grazingRange;
+        double eatThreshold = getInteractDistance() + plant.getSize() * 0.5;
+        return position.distanceTo(plant.getPosition()) <= eatThreshold;
     }
 
     // [FIXED] Tương tự với seek tới Plant

@@ -29,7 +29,8 @@ public class World {
     private final int width;
     private final int height;
 
-    // [FIXED] Sử dụng CopyOnWriteArrayList để chống Crash văng game khi UI tương tác (Click chuột)
+    // [FIXED] Sử dụng CopyOnWriteArrayList để chống Crash văng game khi UI tương
+    // tác (Click chuột)
     private final List<Animal> animals;
     private final List<Plant> plants;
     private final List<Lake> lakes;
@@ -46,8 +47,10 @@ public class World {
     private int familySequence;
 
     public World(int width, int height) {
-        if (width <= 0) throw new IllegalArgumentException("Width must be positive");
-        if (height <= 0) throw new IllegalArgumentException("Height must be positive");
+        if (width <= 0)
+            throw new IllegalArgumentException("Width must be positive");
+        if (height <= 0)
+            throw new IllegalArgumentException("Height must be positive");
 
         this.width = width;
         this.height = height;
@@ -73,23 +76,67 @@ public class World {
     }
 
     private Season currentSeason;
-    public Season getCurrentSeason() { return currentSeason; }
-    public boolean isDrought() { return currentSeason == Season.DROUGHT; }
 
-    public int getWidth() { return width; }
-    public int getHeight() { return height; }
-    public List<Animal> getAnimals() { return Collections.unmodifiableList(animals); }
-    public List<Plant> getPlants() { return Collections.unmodifiableList(plants); }
-    public List<Lake> getLakes() { return Collections.unmodifiableList(lakes); }
-    public List<Rock> getRocks() { return Collections.unmodifiableList(rocks); }
-    public List<Bush> getBushes() { return Collections.unmodifiableList(bushes); }
-    public List<TerrainZone> getTerrainZones() { return Collections.unmodifiableList(terrainZones); }
-    public List<Vector2> getTreePositions() { return Collections.unmodifiableList(treePositions); }
-    public List<DeadAnimal> getCorpses() { return Collections.unmodifiableList(corpses); }
-    public double getElapsedTimeSeconds() { return elapsedTimeSeconds; }
+    public Season getCurrentSeason() {
+        return currentSeason;
+    }
+
+    public boolean isDrought() {
+        return currentSeason == Season.DROUGHT;
+    }
+
+    public boolean isNight() {
+        double timeInCycle = elapsedTimeSeconds % 90.0;
+        return timeInCycle >= 60.0;
+    }
+
+    public int getWidth() {
+        return width;
+    }
+
+    public int getHeight() {
+        return height;
+    }
+
+    public List<Animal> getAnimals() {
+        return Collections.unmodifiableList(animals);
+    }
+
+    public List<Plant> getPlants() {
+        return Collections.unmodifiableList(plants);
+    }
+
+    public List<Lake> getLakes() {
+        return Collections.unmodifiableList(lakes);
+    }
+
+    public List<Rock> getRocks() {
+        return Collections.unmodifiableList(rocks);
+    }
+
+    public List<Bush> getBushes() {
+        return Collections.unmodifiableList(bushes);
+    }
+
+    public List<TerrainZone> getTerrainZones() {
+        return Collections.unmodifiableList(terrainZones);
+    }
+
+    public List<Vector2> getTreePositions() {
+        return Collections.unmodifiableList(treePositions);
+    }
+
+    public List<DeadAnimal> getCorpses() {
+        return Collections.unmodifiableList(corpses);
+    }
+
+    public double getElapsedTimeSeconds() {
+        return elapsedTimeSeconds;
+    }
 
     public void update(double deltaTime) {
-        if (deltaTime <= 0) return;
+        if (deltaTime <= 0)
+            return;
         elapsedTimeSeconds += deltaTime;
 
         // Cập nhật chu kỳ mùa (Mỗi mùa 60 giây, tổng chu kỳ 180 giây)
@@ -100,16 +147,30 @@ public class World {
             currentSeason = Season.BREEDING;
         } else {
             currentSeason = Season.DROUGHT;
-            // Mùa hạn hán: Hồ nước bay hơi hao hụt nước tự nhiên
+        }
+
+        // Cập nhật lượng nước của hồ theo mùa (Mùa hạn hán bay hơi, mùa khác có
+        // mưa/nguồn ngầm hồi phục)
+        if (currentSeason == Season.DROUGHT) {
             for (Lake lake : lakes) {
                 lake.drink(1.8 * deltaTime);
+            }
+        } else {
+            for (Lake lake : lakes) {
+                lake.refill(1.6 * deltaTime);
             }
         }
 
         // Cập nhật thực thể (Truyền world vào hàm update chuẩn)
-        for (Animal animal : animals) { animal.update(deltaTime, this); }
-        for (Plant plant : plants) { plant.update(deltaTime, this); }
-        for (DeadAnimal corpse : corpses) { corpse.update(deltaTime, this); }
+        for (Animal animal : animals) {
+            animal.update(deltaTime, this);
+        }
+        for (Plant plant : plants) {
+            plant.update(deltaTime, this);
+        }
+        for (DeadAnimal corpse : corpses) {
+            corpse.update(deltaTime, this);
+        }
 
         // Sinh ra xác chết khi động vật tắt thở
         for (Animal animal : animals) {
@@ -117,11 +178,10 @@ public class World {
                 // Kiểm tra xem xác chết đã được tạo chưa để tránh tạo đúp
                 if (getCorpseOf(animal) == null) {
                     corpses.add(new DeadAnimal(
-                        animal.getId() + "_corpse",
-                        animal.getPosition(),
-                        animal.getSize(),
-                        animal.getMaxHealth()
-                    ));
+                            animal.getId() + "_corpse",
+                            animal.getPosition(),
+                            animal.getSize(),
+                            animal.getMaxHealth()));
                 }
             }
         }
@@ -136,7 +196,8 @@ public class World {
     }
 
     public Optional<Animal> findNearestPrey(Animal hunter) {
-        if (hunter == null) return Optional.empty();
+        if (hunter == null)
+            return Optional.empty();
         return findNearestVisiblePrey(hunter, MAX_VISION_RADIUS);
     }
 
@@ -145,7 +206,8 @@ public class World {
     }
 
     public Optional<Animal> findNearestVisiblePrey(Animal hunter, double visionRange, boolean includeFearless) {
-        if (hunter == null || hunter.getPosition() == null || visionRange <= 0) return Optional.empty();
+        if (hunter == null || hunter.getPosition() == null || visionRange <= 0)
+            return Optional.empty();
         Vector2 position = hunter.getPosition();
         List<Entity> nearby = spatialGrid.queryRadius(position, visionRange);
         Animal bestPrey = null;
@@ -157,23 +219,26 @@ public class World {
         for (Entity entity : nearby) {
             if (entity instanceof Animal && entity.isAlive()) {
                 Animal prey = (Animal) entity;
-                if (prey == hunter || prey.getName().equals(hunter.getName())) continue;
-                if (!includeFearless && prey.isFearless()) continue;
+                if (prey == hunter || prey.getName().equals(hunter.getName()))
+                    continue;
+                if (!includeFearless && prey.isFearless())
+                    continue;
 
                 // Terrestrial hunters cannot target aquatic prey (like Fish)
-                if (hunter.getMovementType() == Animal.MovementType.TERRESTRIAL 
-                    && prey.getMovementType() == Animal.MovementType.AQUATIC) {
+                if (hunter.getMovementType() == Animal.MovementType.TERRESTRIAL
+                        && prey.getMovementType() == Animal.MovementType.AQUATIC) {
                     continue;
                 }
 
                 // Strength check using pack combat strength
-                if (hunter.getPackCombatStrength(this) * strengthToleranceMultiplier < prey.getPackCombatStrength(this)) {
+                if (hunter.getPackCombatStrength(this) * strengthToleranceMultiplier < prey
+                        .getPackCombatStrength(this)) {
                     continue;
                 }
 
                 double distance = position.distanceTo(prey.getPosition());
                 boolean visible = distance <= visionRange;
-                
+
                 // Hỗ trợ chia sẻ tầm nhìn qua đồng loại đang đi săn
                 if (!visible) {
                     for (Animal other : animals) {
@@ -181,8 +246,10 @@ public class World {
                             double distToAlly = position.distanceTo(other.getPosition());
                             if (distToAlly <= visionRange) {
                                 ai.state.State otherState = other.getCurrentState();
-                                if ((otherState instanceof ai.state.ChaseState && ((ai.state.ChaseState) otherState).getTarget() == prey)
-                                    || (otherState instanceof ai.state.AttackState && ((ai.state.AttackState) otherState).getTarget() == prey)) {
+                                if ((otherState instanceof ai.state.ChaseState
+                                        && ((ai.state.ChaseState) otherState).getTarget() == prey)
+                                        || (otherState instanceof ai.state.AttackState
+                                                && ((ai.state.AttackState) otherState).getTarget() == prey)) {
                                     visible = true;
                                     break;
                                 }
@@ -194,14 +261,16 @@ public class World {
                 if (visible) {
                     // Prioritize herbivores, lower strength, and closer distance
                     double score = (prey instanceof Herbivore ? 1000.0 : 0.0) - prey.getCombatStrength() - distance;
-                    
+
                     // Điểm thưởng săn cùng bầy đàn đồng loại
                     boolean isChasedByAlly = false;
                     for (Animal other : animals) {
                         if (other != hunter && other.isAlive() && other.getClass() == hunter.getClass()) {
                             ai.state.State otherState = other.getCurrentState();
-                            if ((otherState instanceof ai.state.ChaseState && ((ai.state.ChaseState) otherState).getTarget() == prey)
-                                || (otherState instanceof ai.state.AttackState && ((ai.state.AttackState) otherState).getTarget() == prey)) {
+                            if ((otherState instanceof ai.state.ChaseState
+                                    && ((ai.state.ChaseState) otherState).getTarget() == prey)
+                                    || (otherState instanceof ai.state.AttackState
+                                            && ((ai.state.AttackState) otherState).getTarget() == prey)) {
                                 isChasedByAlly = true;
                                 break;
                             }
@@ -222,20 +291,21 @@ public class World {
     }
 
     public Optional<Animal> findBestVisiblePreyFor(Animal hunter) {
-        if (hunter == null || hunter.getPosition() == null) return Optional.empty();
+        if (hunter == null || hunter.getPosition() == null)
+            return Optional.empty();
 
         double hungerRatio = hunter.getHunger() / hunter.getMaxHunger();
         Optional<Animal> saferPrey = findNearestVisiblePrey(
-            hunter,
-            hunter.getVisionRange(),
-            false
-        );
+                hunter,
+                hunter.getVisionRange(),
+                false);
 
         if (saferPrey.isPresent()) {
             return saferPrey;
         }
 
-        // Fearless animals only targeted when predator is extremely hungry or has pack support, and no other prey is visible
+        // Fearless animals only targeted when predator is extremely hungry or has pack
+        // support, and no other prey is visible
         boolean hasPackSupport = hunter.getPackCombatStrength(this) > hunter.getCombatStrength();
         if (hungerRatio >= 0.90 || (hasPackSupport && hungerRatio >= GameConfig.HUNGER_ALERT_LEVEL)) {
             return findNearestVisiblePrey(hunter, hunter.getVisionRange(), true);
@@ -249,7 +319,8 @@ public class World {
     }
 
     public Optional<Carnivore> findNearestVisiblePredator(Vector2 position, double visionRange) {
-        if (position == null || visionRange <= 0) return Optional.empty();
+        if (position == null || visionRange <= 0)
+            return Optional.empty();
         List<Entity> nearby = spatialGrid.queryRadius(position, visionRange);
         Carnivore nearest = null;
         double nearestDistance = Double.MAX_VALUE;
@@ -266,23 +337,30 @@ public class World {
     }
 
     public Optional<DeadAnimal> findNearestCorpse(Vector2 position) {
-        if (position == null) return Optional.empty();
+        if (position == null)
+            return Optional.empty();
         DeadAnimal nearest = null;
         double nearestDistance = Double.MAX_VALUE;
         for (DeadAnimal corpse : corpses) {
-            if (!corpse.isEdible()) continue;
+            if (!corpse.isEdible())
+                continue;
             double distance = position.distanceTo(corpse.getPosition());
-            if (distance < nearestDistance) { nearestDistance = distance; nearest = corpse; }
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearest = corpse;
+            }
         }
         return Optional.ofNullable(nearest);
     }
 
     public Optional<DeadAnimal> findNearestVisibleCorpse(Vector2 position, double visionRange) {
-        if (position == null || visionRange <= 0) return Optional.empty();
+        if (position == null || visionRange <= 0)
+            return Optional.empty();
         DeadAnimal nearest = null;
         double nearestDistance = Double.MAX_VALUE;
         for (DeadAnimal corpse : corpses) {
-            if (!corpse.isEdible()) continue;
+            if (!corpse.isEdible())
+                continue;
             double distance = position.distanceTo(corpse.getPosition());
             if (distance <= visionRange && distance < nearestDistance) {
                 nearestDistance = distance;
@@ -293,47 +371,57 @@ public class World {
     }
 
     public DeadAnimal getCorpseOf(Entity entity) {
-        if (entity == null) return null;
+        if (entity == null)
+            return null;
         String targetId = entity.getId() + "_corpse";
         for (DeadAnimal corpse : corpses) {
-            if (corpse.getId().equals(targetId)) return corpse;
+            if (corpse.getId().equals(targetId))
+                return corpse;
         }
         return null;
     }
 
     public DeadAnimal ensureCorpseOf(Entity entity) {
-        if (entity == null) return null;
+        if (entity == null)
+            return null;
         DeadAnimal existing = getCorpseOf(entity);
-        if (existing != null) return existing;
+        if (existing != null)
+            return existing;
 
         DeadAnimal corpse = new DeadAnimal(
-            entity.getId() + "_corpse",
-            entity.getPosition(),
-            entity.getSize(),
-            entity.getMaxHealth()
-        );
+                entity.getId() + "_corpse",
+                entity.getPosition(),
+                entity.getSize(),
+                entity.getMaxHealth());
         corpses.add(corpse);
         return corpse;
     }
 
     public Optional<Lake> findNearestLake(Vector2 position) {
-        if (position == null) return Optional.empty();
+        if (position == null)
+            return Optional.empty();
         Lake nearest = null;
         double nearestDistance = Double.MAX_VALUE;
         for (Lake lake : lakes) {
-            if (lake.isDry()) continue;
+            if (lake.isDry())
+                continue;
             double distance = position.distanceTo(lake.getPosition());
-            if (distance < nearestDistance) { nearestDistance = distance; nearest = lake; }
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearest = lake;
+            }
         }
         return Optional.ofNullable(nearest);
     }
 
     public Optional<Lake> findNearestVisibleLake(Vector2 position, double visionRange) {
-        if (position == null || visionRange <= 0) return Optional.empty();
+        if (position == null || visionRange <= 0)
+            return Optional.empty();
         Lake nearest = null;
         double nearestDistance = Double.MAX_VALUE;
         for (Lake lake : lakes) {
-            if (lake.isDry()) continue;
+            if (lake.isDry())
+                continue;
             double distance = lake.distanceToShore(position);
             if (distance <= visionRange && distance < nearestDistance) {
                 nearestDistance = distance;
@@ -344,30 +432,39 @@ public class World {
     }
 
     public Optional<Plant> findNearestPlant(Vector2 position) {
-        if (position == null) return Optional.empty();
+        if (position == null)
+            return Optional.empty();
         Plant nearest = null;
         double nearestDistance = Double.MAX_VALUE;
         for (Plant plant : plants) {
-            if (!plant.isAlive()) continue;
+            if (!plant.isAlive() || !plant.hasResource())
+                continue;
             double distance = position.distanceTo(plant.getPosition());
-            if (distance < nearestDistance) { nearestDistance = distance; nearest = plant; }
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearest = plant;
+            }
         }
         return Optional.ofNullable(nearest);
     }
 
     public Optional<Plant> findNearestVisiblePlant(Animal seeker, double visionRange) {
-        if (seeker == null || seeker.getPosition() == null || visionRange <= 0) return Optional.empty();
+        if (seeker == null || seeker.getPosition() == null || visionRange <= 0)
+            return Optional.empty();
         Vector2 position = seeker.getPosition();
         Plant nearest = null;
         double nearestDistance = Double.MAX_VALUE;
         boolean seekerIsAquatic = (seeker.getMovementType() == Animal.MovementType.AQUATIC);
 
         for (Plant plant : plants) {
-            if (!plant.isAlive()) continue;
+            if (!plant.isAlive() || !plant.hasResource())
+                continue;
 
-            // Aquatic seeker (Fish) can only eat Algae. Terrestrial seeker cannot eat Algae.
+            // Aquatic seeker (Fish) can only eat Algae. Terrestrial seeker cannot eat
+            // Algae.
             boolean plantIsAlgae = "Algae".equals(plant.getName());
-            if (seekerIsAquatic != plantIsAlgae) continue;
+            if (seekerIsAquatic != plantIsAlgae)
+                continue;
 
             double distance = position.distanceTo(plant.getPosition());
             if (distance <= visionRange && distance < nearestDistance) {
@@ -379,12 +476,25 @@ public class World {
     }
 
     public Optional<Animal> findNearestMate(Animal seeker, double visionRange) {
-        if (seeker == null || seeker.getPosition() == null || visionRange <= 0) return Optional.empty();
+        if (seeker == null || seeker.getPosition() == null || visionRange <= 0)
+            return Optional.empty();
         Animal nearest = null;
         double nearestDistance = Double.MAX_VALUE;
 
         for (Animal animal : animals) {
-            if (animal == seeker || !seeker.isCompatibleMate(animal) || !animal.canBreed(this)) continue;
+            if (animal == seeker || !seeker.isCompatibleMate(animal) || !animal.canBreed(this))
+                continue;
+
+            // [FIXED] Đối phương chỉ đồng ý ghép đôi nếu đang rảnh rỗi hoặc cũng đang tìm
+            // kiếm bạn đời chưa có chủ
+            boolean isWilling = animal.getCurrentState() == null
+                    || animal.getCurrentState() instanceof ai.state.WanderState
+                    || (animal.getCurrentState() instanceof ai.state.MateSearchState
+                            && (animal.getMatePartner() == null || animal.getMatePartner() == seeker));
+
+            if (!isWilling)
+                continue;
+
             double distance = seeker.getPosition().distanceTo(animal.getPosition());
             if (distance <= visionRange && distance < nearestDistance) {
                 nearestDistance = distance;
@@ -406,13 +516,15 @@ public class World {
     }
 
     private int plantSequence;
+
     public String nextPlantId(String prefix) {
         String safePrefix = prefix == null || prefix.isEmpty() ? "plant" : prefix.toLowerCase();
         return safePrefix + "-" + (++plantSequence);
     }
 
     public Vector2 findNearbyOpenPosition(Vector2 origin, double preferredDistance) {
-        if (origin == null) return new Vector2(width * 0.5, height * 0.5);
+        if (origin == null)
+            return new Vector2(width * 0.5, height * 0.5);
         double distance = Math.max(8.0, preferredDistance);
 
         for (int ring = 0; ring < 5; ring++) {
@@ -432,7 +544,8 @@ public class World {
     }
 
     public boolean addAnimal(Animal animal) {
-        if (animal == null) return false;
+        if (animal == null)
+            return false;
         if (isPositionBlocked(animal, animal.getPosition(), getPlacementClearance(animal))) {
             return false;
         }
@@ -441,42 +554,60 @@ public class World {
     }
 
     public void addPlant(Plant plant) {
-        if (plant == null) return;
+        if (plant == null)
+            return;
         if (isPositionBlocked(plant, plant.getPosition(), getPlacementClearance(plant))) {
             return;
         }
         plants.add(plant);
     }
 
-    public void addLake(Lake lake) { if (lake != null) lakes.add(lake); }
+    public void addLake(Lake lake) {
+        if (lake != null)
+            lakes.add(lake);
+    }
 
     public void addObstacle(Rock rock) {
-        if (rock == null) return;
+        if (rock == null)
+            return;
         if (!canPlaceOnLand(rock.getPosition(), getPlacementClearance(rock))) {
             return;
         }
         rocks.add(rock);
     }
+
     public void addBush(Bush bush) {
-        if (bush == null) return;
+        if (bush == null)
+            return;
         if (!canPlaceOnLand(bush.getPosition(), bush.getSize() + 8.0)) {
             return;
         }
         bushes.add(bush);
     }
-    public void addTerrainZone(TerrainZone zone) { if (zone != null) terrainZones.add(zone); }
-    public void addTreePosition(Vector2 position) { if (position != null) treePositions.add(position); }
+
+    public void addTerrainZone(TerrainZone zone) {
+        if (zone != null)
+            terrainZones.add(zone);
+    }
+
+    public void addTreePosition(Vector2 position) {
+        if (position != null)
+            treePositions.add(position);
+    }
 
     private double getPlacementClearance(Entity entity) {
-        if (entity == null) return 0.0;
+        if (entity == null)
+            return 0.0;
 
         if (entity instanceof Animal) {
-            if (entity instanceof Fish) return entity.getSize() * 0.5 + 2.0;
+            if (entity instanceof Fish)
+                return entity.getSize() * 0.5 + 2.0;
             return entity.getSize() * 0.5 + 4.0;
         }
 
         if (entity instanceof Plant) {
-            if ("FruitTree".equals(entity.getName())) return 28.0;
+            if ("FruitTree".equals(entity.getName()))
+                return 28.0;
             return Math.max(8.0, entity.getSize() * 0.8);
         }
 
@@ -484,18 +615,22 @@ public class World {
     }
 
     private double getPlacementClearance(Rock rock) {
-        if (rock == null) return 0.0;
+        if (rock == null)
+            return 0.0;
         return Math.max(10.0, rock.getSize() + 4.0);
     }
 
     public double getMovementClearance(Animal animal) {
-        if (animal == null) return 0.0;
-        if (animal instanceof Fish) return animal.getSize() * 0.5 + 1.0;
+        if (animal == null)
+            return 0.0;
+        if (animal instanceof Fish)
+            return animal.getSize() * 0.5 + 1.0;
         return animal.getSize() * 0.5 + 2.5;
     }
 
     public double getTerrainModifierAt(Vector2 position) {
-        if (position == null) return 1.0;
+        if (position == null)
+            return 1.0;
         double modifier = 1.0;
         for (TerrainZone zone : terrainZones) {
             if (zone.contains(position)) {
@@ -506,7 +641,8 @@ public class World {
     }
 
     public double getTerrainModifierFor(Animal animal) {
-        if (animal == null || animal.getPosition() == null) return 1.0;
+        if (animal == null || animal.getPosition() == null)
+            return 1.0;
 
         double modifier = 1.0;
         boolean insideTerrainZone = false;
@@ -514,16 +650,15 @@ public class World {
             if (zone.contains(animal.getPosition())) {
                 insideTerrainZone = true;
                 double zoneModifier = TerrainEffectSystem.getSpeedModifier(
-                    animal,
-                    zone.getTerrainType(),
-                    zone.getSpeedModifier()
-                );
+                        animal,
+                        zone.getTerrainType(),
+                        zone.getSpeedModifier());
                 modifier = Math.min(modifier, zoneModifier);
             }
         }
         return insideTerrainZone
-            ? modifier
-            : TerrainEffectSystem.getSpeedModifier(animal, TerrainType.GRASS, 1.0);
+                ? modifier
+                : TerrainEffectSystem.getSpeedModifier(animal, TerrainType.GRASS, 1.0);
     }
 
     public Optional<Vector2> findBestForestRefuge(Animal animal, Vector2 threatPosition, double searchRange) {
@@ -536,12 +671,15 @@ public class World {
         double bestScore = -Double.MAX_VALUE;
 
         for (TerrainZone zone : terrainZones) {
-            if (zone.getTerrainType() != TerrainType.FOREST) continue;
-            if (zone.contains(animalPosition)) return Optional.empty();
+            if (zone.getTerrainType() != TerrainType.FOREST)
+                continue;
+            if (zone.contains(animalPosition))
+                return Optional.empty();
 
             Vector2 refuge = zone.getPosition();
             double distanceToAnimal = animalPosition.distanceTo(refuge);
-            if (distanceToAnimal > searchRange) continue;
+            if (distanceToAnimal > searchRange)
+                continue;
 
             double distanceFromThreat = threatPosition.distanceTo(refuge);
             double score = distanceFromThreat - distanceToAnimal * 0.75;
@@ -559,15 +697,17 @@ public class World {
     }
 
     public boolean isPositionBlocked(Entity entity, Vector2 position, double clearance) {
-        if (position == null) return true;
+        if (position == null)
+            return true;
 
         if (position.getX() < clearance || position.getX() > width - clearance ||
-            position.getY() < clearance || position.getY() > height - clearance) {
+                position.getY() < clearance || position.getY() > height - clearance) {
             return true;
         }
 
-        boolean isAquatic = (entity instanceof Animal && ((Animal) entity).getMovementType() == Animal.MovementType.AQUATIC)
-            || (entity instanceof Algae);
+        boolean isAquatic = (entity instanceof Animal
+                && ((Animal) entity).getMovementType() == Animal.MovementType.AQUATIC)
+                || (entity instanceof Algae);
 
         // ĐỘNG VẬT THỦY SINH (Cá) hoặc Tảo (Algae): Chỉ được phép ở trong hồ
         if (isAquatic) {
@@ -578,11 +718,12 @@ public class World {
                     break;
                 }
             }
-            if (!inLake) return true; // Bị chặn nếu đi ra ngoài hồ
+            if (!inLake)
+                return true; // Bị chặn nếu đi ra ngoài hồ
         } else {
             // Động vật thường không được đi vào hồ (trừ loài lưỡng cư như Vịt)
             boolean isAmphibious = (entity instanceof Animal) &&
-                (((Animal) entity).getMovementType() == Animal.MovementType.AMPHIBIOUS);
+                    (((Animal) entity).getMovementType() == Animal.MovementType.AMPHIBIOUS);
 
             if (!isAmphibious) {
                 for (Lake lake : lakes) {
@@ -601,7 +742,8 @@ public class World {
 
         // Bụi rậm cản đường chọn lọc
         for (Bush bush : bushes) {
-            if (bush.blocksMovement() && bush.blocksEntity(entity) && isTooCloseToShape(position, bush.getShape(), clearance)) {
+            if (bush.blocksMovement() && bush.blocksEntity(entity)
+                    && isTooCloseToShape(position, bush.getShape(), clearance)) {
                 return true;
             }
         }
@@ -614,7 +756,8 @@ public class World {
     }
 
     private boolean isTooCloseToShape(Vector2 position, PolygonShape shape, double clearance) {
-        if (shape == null) return false;
+        if (shape == null)
+            return false;
 
         if (shape.contains(position)) {
             return true;

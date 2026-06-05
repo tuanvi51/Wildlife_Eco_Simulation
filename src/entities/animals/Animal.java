@@ -34,6 +34,7 @@ public abstract class Animal extends Entity {
     protected double visionRange = GameConfig.DEFAULT_VISION_RANGE;
     protected double attackRange = GameConfig.DEFAULT_ATTACK_RANGE;
     protected double attackSpeed = 1.5, damage = 20.0;
+    protected double attackCooldown = 0.0;
 
     protected SurvivalStrategy strategy;
     protected SurvivalStrategy defaultStrategy;
@@ -58,26 +59,68 @@ public abstract class Animal extends Entity {
     // HỆ THỐNG TRAITS (ĐẶC ĐIỂM SINH HỌC)
     // ==========================================
     protected boolean isFearless = false; // Bật cờ này cho Voi, Tê giác, Hổ...
+    protected boolean isNocturnal = false; // Loài sống về đêm
     protected Entity lastAttacker;
+    protected Animal matePartner; // Đối tác ghép đôi được khóa mục tiêu
 
-    // Tự động nhận diện thú ăn thịt mà không cần instanceof lặp lại
-    public boolean isPredator() { return this instanceof Carnivore; }
-    public boolean isFearless() { return isFearless; }
-    public void setFearless(boolean fearless) { this.isFearless = fearless; }
-    public Entity getLastAttacker() { return lastAttacker; }
-    public void clearLastAttacker() { this.lastAttacker = null; }
-    public void rememberAttacker(Entity attacker) {
-        if (attacker != null && attacker != this) this.lastAttacker = attacker;
+    public Animal getMatePartner() {
+        return matePartner;
     }
 
-    public Vector2 getKnownWaterPosition() { return knownWaterPosition; }
-    public void clearKnownWaterPosition() { this.knownWaterPosition = null; }
+    public void setMatePartner(Animal partner) {
+        this.matePartner = partner;
+    }
+
+    // Tự động nhận diện thú ăn thịt mà không cần instanceof lặp lại
+    public boolean isPredator() {
+        return this instanceof Carnivore;
+    }
+
+    public boolean isFearless() {
+        return isFearless;
+    }
+
+    public boolean isNocturnal() {
+        return isNocturnal;
+    }
+
+    public void setFearless(boolean fearless) {
+        this.isFearless = fearless;
+    }
+
+    public Entity getLastAttacker() {
+        return lastAttacker;
+    }
+
+    public void clearLastAttacker() {
+        this.lastAttacker = null;
+    }
+
+    public void rememberAttacker(Entity attacker) {
+        if (attacker != null && attacker != this) {
+            this.lastAttacker = attacker;
+            if (hasFamily()) {
+                familyGroup.alertAttacker(attacker);
+            }
+        }
+    }
+
+    public Vector2 getKnownWaterPosition() {
+        return knownWaterPosition;
+    }
+
+    public void clearKnownWaterPosition() {
+        this.knownWaterPosition = null;
+    }
+
     public void rememberWaterPosition(Vector2 position) {
-        if (position != null) this.knownWaterPosition = position;
+        if (position != null)
+            this.knownWaterPosition = position;
     }
 
     public void scanVisibleWater(World world) {
-        if (world == null || position == null) return;
+        if (world == null || position == null)
+            return;
         Optional<Lake> lakeOpt = world.findNearestVisibleLake(position, visionRange);
         if (lakeOpt.isPresent()) {
             Lake lake = lakeOpt.get();
@@ -91,8 +134,8 @@ public abstract class Animal extends Entity {
     // ==========================================
 
     protected Animal(String id, String name, Vector2 position, double size, double maxHealth,
-                     AnimalSpecies species,
-                     double maxHunger, double maxThirst, double maxEnergy, double speed) {
+            AnimalSpecies species,
+            double maxHunger, double maxThirst, double maxEnergy, double speed) {
         super(id, name, position, size, maxHealth);
         this.species = species;
         this.baseVisionRange = species == null ? GameConfig.DEFAULT_VISION_RANGE : species.visionRange;
@@ -118,32 +161,93 @@ public abstract class Animal extends Entity {
         this.changeState(new WanderState());
     }
 
-    public double getFleeThreshold() { return GameConfig.FLEE_THRESHOLD; }
-    public double getInteractDistance() { return GameConfig.EATING_INTERACTION_DISTANCE; }
-    public double getEnergy() { return energy; }
-    public double getSpeed() { return speed; }
-    public AnimalState getState() { return state; }
-    public double getMaxEnergy() { return maxEnergy; }
-    public double getMaxHunger() { return maxHunger; }
-    public double getMaxThirst() { return maxThirst; }
-    public boolean needsFood() { return getHunger() >= maxHunger * GameConfig.HUNGER_ALERT_LEVEL; }
-    public boolean needsWater() { return getThirst() >= maxThirst * GameConfig.THIRST_ALERT_LEVEL; }
-    public double getVisionRange() { return visionRange; }
+    public double getFleeThreshold() {
+        return GameConfig.FLEE_THRESHOLD;
+    }
 
-    public double getIndividualHunger() { return hunger; }
-    public double getIndividualThirst() { return thirst; }
-    public boolean isJuvenile() { return juvenile; }
-    public boolean hasFamily() { return familyGroup != null && familyGroup.isActive(); }
-    public String getFamilyId() { return hasFamily() ? familyGroup.getId() : ""; }
+    public double getInteractDistance() {
+        return GameConfig.EATING_INTERACTION_DISTANCE;
+    }
 
-    public void setFamilyGroup(FamilyGroup familyGroup) { this.familyGroup = familyGroup; }
+    public double getEnergy() {
+        return energy;
+    }
 
-    public double getStrength() { return strength; }
-    public double getCombatStrength() { return strength * (health / maxHealth); }
-    public double getFamilyCombatStrength() { return hasFamily() ? familyGroup.getTotalCombatStrength() : getCombatStrength(); }
+    public double getSpeed() {
+        return speed;
+    }
+
+    public AnimalState getState() {
+        return state;
+    }
+
+    public double getMaxEnergy() {
+        return maxEnergy;
+    }
+
+    public double getMaxHunger() {
+        return maxHunger;
+    }
+
+    public double getMaxThirst() {
+        return maxThirst;
+    }
+
+    public boolean needsFood() {
+        return getHunger() >= maxHunger * GameConfig.HUNGER_ALERT_LEVEL;
+    }
+
+    public boolean needsWater() {
+        return getThirst() >= maxThirst * GameConfig.THIRST_ALERT_LEVEL;
+    }
+
+    public double getVisionRange() {
+        return visionRange;
+    }
+
+    public double getBaseVisionRange() {
+        return baseVisionRange;
+    }
+
+    public double getIndividualHunger() {
+        return hunger;
+    }
+
+    public double getIndividualThirst() {
+        return thirst;
+    }
+
+    public boolean isJuvenile() {
+        return juvenile;
+    }
+
+    public boolean hasFamily() {
+        return familyGroup != null && familyGroup.isActive();
+    }
+
+    public String getFamilyId() {
+        return hasFamily() ? familyGroup.getId() : "";
+    }
+
+    public void setFamilyGroup(FamilyGroup familyGroup) {
+        this.familyGroup = familyGroup;
+    }
+
+    public double getStrength() {
+        return strength;
+    }
+
+    public double getCombatStrength() {
+        return strength * (health / maxHealth);
+    }
+
+    public double getFamilyCombatStrength() {
+        return hasFamily() ? familyGroup.getTotalCombatStrength() : getCombatStrength();
+    }
 
     public double getPackCombatStrength(World world) {
-        if (world == null || !isPredator()) return getFamilyCombatStrength();
+        if (world == null || !isPredator())
+            return getFamilyCombatStrength();
         double total = 0;
         double range = getVisionRange() * 1.5;
         for (Animal other : world.getAnimals()) {
@@ -158,7 +262,8 @@ public abstract class Animal extends Entity {
     }
 
     public void synchronizeFamilyStatsFrom(Animal leader) {
-        if (leader == null || leader == this) return;
+        if (leader == null || leader == this)
+            return;
         this.hunger = leader.hunger;
         this.thirst = leader.thirst;
         this.energy = leader.energy;
@@ -175,7 +280,8 @@ public abstract class Animal extends Entity {
     }
 
     public void eat(double amount) {
-        if (amount <= 0) return;
+        if (amount <= 0)
+            return;
         if (hasFamily()) {
             familyGroup.shareFood(amount);
             return;
@@ -184,41 +290,129 @@ public abstract class Animal extends Entity {
     }
 
     public void drink(double amount) {
-        if (amount <= 0) return;
+        if (amount <= 0)
+            return;
         if (hasFamily()) {
             familyGroup.shareWater(amount);
             return;
         }
         reduceThirstFromFamily(amount);
     }
-    public void rest(double amount) { if (amount > 0) energy = Math.min(maxEnergy, energy + amount); }
 
-    public void setState(AnimalState state) { if (state != null) this.state = state; }
+    public void rest(double amount) {
+        if (amount > 0)
+            energy = Math.min(maxEnergy, energy + amount);
+    }
+
+    public void setState(AnimalState state) {
+        if (state != null)
+            this.state = state;
+    }
+
     public void setStrategy(SurvivalStrategy strategy) {
         this.strategy = strategy;
         if (this.defaultStrategy == null) {
             this.defaultStrategy = strategy;
         }
     }
+
     public void restoreDefaultStrategy() {
         if (this.defaultStrategy != null) {
             this.strategy = this.defaultStrategy;
         }
     }
-    public SurvivalStrategy getDefaultStrategy() { return defaultStrategy; }
-    public MovementType getMovementType() { return movementType; }
-    public void setMovementType(MovementType movementType) { this.movementType = movementType; }
-    public State getCurrentState() { return currentState; }
-    public void takeDamage(double amount) { super.takeDamage(amount); }
+
+    public SurvivalStrategy getDefaultStrategy() {
+        return defaultStrategy;
+    }
+
+    public MovementType getMovementType() {
+        return movementType;
+    }
+
+    public void setMovementType(MovementType movementType) {
+        this.movementType = movementType;
+    }
+
+    public State getCurrentState() {
+        return currentState;
+    }
+
+    public void takeDamage(double amount) {
+        super.takeDamage(amount);
+    }
 
     public void chase(Vector2 targetPosition, double deltaTime) {
         Vector2 direction = targetPosition.subtract(position).normalize();
         velocity = direction.scale(speed * GameConfig.CHASE_SPEED_MULTIPLIER);
     }
 
-    public void fleeFrom(Vector2 dangerPosition, double deltaTime) {
-        Vector2 fleeDirection = this.getPosition().subtract(dangerPosition).normalize();
-        velocity = fleeDirection.scale(speed * GameConfig.FLEE_SPEED_MULTIPLIER);
+    public void fleeFrom(Vector2 dangerPosition, World world, double deltaTime) {
+        if (dangerPosition == null || !alive || deltaTime <= 0)
+            return;
+
+        state = AnimalState.FLEEING;
+        double terrainModifier = world == null ? 1.0 : world.getTerrainModifierFor(this);
+        double maxSpeed = speed * GameConfig.FLEE_SPEED_MULTIPLIER * terrainModifier;
+
+        Vector2 smartFleeDir = calculateSmartFleeDirection(dangerPosition, world);
+        Vector2 desiredVelocity = smartFleeDir.scale(maxSpeed);
+        Vector2 steerForce = desiredVelocity.subtract(velocity);
+        applySteeringForce(steerForce, world, maxSpeed, deltaTime);
+
+        energy = Math.max(0, energy - deltaTime * 4);
+    }
+
+    protected Vector2 calculateSmartFleeDirection(Vector2 dangerPosition, World world) {
+        if (dangerPosition == null)
+            return new Vector2(0, 0);
+        Vector2 baseFleeDir = position.subtract(dangerPosition);
+        if (baseFleeDir.length() == 0) {
+            double angle = random.nextDouble() * Math.PI * 2.0;
+            baseFleeDir = new Vector2(Math.cos(angle), Math.sin(angle));
+        } else {
+            baseFleeDir = baseFleeDir.normalize();
+        }
+
+        if (world == null)
+            return baseFleeDir;
+
+        double clearance = world.getMovementClearance(this);
+        double nearDist = clearance + Math.max(8.0, this.getBodyRadius());
+        double farDist = Math.max(35.0, this.visionRange * 0.35);
+
+        int[] angles = { 0, 15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90, -90, 105, -105 };
+
+        for (int angle : angles) {
+            Vector2 candidateDir = rotateVector(baseFleeDir, angle);
+            Vector2 nearPoint = position.add(candidateDir.scale(nearDist));
+            Vector2 farPoint = position.add(candidateDir.scale(farDist));
+
+            if (!world.isPositionBlocked(this, nearPoint, clearance) &&
+                    !world.isPositionBlocked(this, farPoint, clearance)) {
+                return candidateDir;
+            }
+        }
+
+        for (int angle : angles) {
+            Vector2 candidateDir = rotateVector(baseFleeDir, angle);
+            Vector2 nearPoint = position.add(candidateDir.scale(nearDist));
+
+            if (!world.isPositionBlocked(this, nearPoint, clearance)) {
+                return candidateDir;
+            }
+        }
+
+        return baseFleeDir;
+    }
+
+    private Vector2 rotateVector(Vector2 v, double angleDegrees) {
+        double rad = Math.toRadians(angleDegrees);
+        double cos = Math.cos(rad);
+        double sin = Math.sin(rad);
+        return new Vector2(
+                v.getX() * cos - v.getY() * sin,
+                v.getX() * sin + v.getY() * cos);
     }
 
     public void wander(World world, double deltaTime) {
@@ -234,7 +428,8 @@ public abstract class Animal extends Entity {
     }
 
     private void wanderWithSpeedScale(World world, double deltaTime, AnimalState animationState, double speedScale) {
-        if (!alive || deltaTime <= 0) return;
+        if (!alive || deltaTime <= 0)
+            return;
 
         boolean emergency = isSurvivalEmergency();
         if (energy <= 0 && !emergency) {
@@ -251,15 +446,16 @@ public abstract class Animal extends Entity {
             double angle = random.nextDouble() * Math.PI * 2.0;
             wanderDirection = new Vector2(Math.cos(angle), Math.sin(angle));
             wanderTimer = emergency
-                ? 0.35 + random.nextDouble() * 0.55
-                : 1.0 + random.nextDouble() * 2.0;
+                    ? 0.35 + random.nextDouble() * 0.55
+                    : 1.0 + random.nextDouble() * 2.0;
         }
         this.state = animationState != null ? animationState : AnimalState.WANDERING;
 
         if (world != null) {
             double terrainModifier = world.getTerrainModifierFor(this);
             double panicMultiplier = emergency ? 1.35 : 1.0;
-            double targetSpeed = speed * GameConfig.WANDER_SPEED_MULTIPLIER * panicMultiplier * terrainModifier * Math.max(0.1, speedScale);
+            double targetSpeed = speed * GameConfig.WANDER_SPEED_MULTIPLIER * panicMultiplier * terrainModifier
+                    * Math.max(0.1, speedScale);
             Vector2 virtualTarget;
             if (unstuckTimer > 0 && unstuckDirection != null && unstuckDirection.length() > 0) {
                 virtualTarget = this.position.add(unstuckDirection.scale(85.0));
@@ -268,7 +464,8 @@ public abstract class Animal extends Entity {
             } else {
                 virtualTarget = position.add(wanderDirection.scale(emergency ? 90.0 : 50.0));
             }
-            Vector2 steer = ai.behavior.SteeringBehaviors.seek(this.position, virtualTarget, targetSpeed, this.velocity);
+            Vector2 steer = ai.behavior.SteeringBehaviors.seek(this.position, virtualTarget, targetSpeed,
+                    this.velocity);
             applySteeringForce(steer, world, targetSpeed, deltaTime);
         } else {
             double panicMultiplier = emergency ? 1.35 : 1.0;
@@ -279,7 +476,8 @@ public abstract class Animal extends Entity {
                 currentSpeedScale = currentSpeedScale * 0.75;
                 unstuckTimer -= deltaTime;
             }
-            velocity = dir.scale(speed * GameConfig.WANDER_SPEED_MULTIPLIER * panicMultiplier * Math.max(0.1, currentSpeedScale));
+            velocity = dir.scale(
+                    speed * GameConfig.WANDER_SPEED_MULTIPLIER * panicMultiplier * Math.max(0.1, currentSpeedScale));
         }
 
         double decay = emergency ? GameConfig.ENERGY_DECAY_RATE * 1.8 : GameConfig.ENERGY_DECAY_RATE;
@@ -295,32 +493,35 @@ public abstract class Animal extends Entity {
     }
 
     public boolean isBreedingSeason(World world) {
-        if (!supportsReproduction() || world == null) return false;
+        if (!supportsReproduction() || world == null)
+            return false;
         double cycleTime = world.getElapsedTimeSeconds() % species.breedingCycleSeconds;
         return cycleTime >= species.breedingSeasonStartSeconds
-            && cycleTime <= species.breedingSeasonStartSeconds + species.breedingSeasonDurationSeconds;
+                && cycleTime <= species.breedingSeasonStartSeconds + species.breedingSeasonDurationSeconds;
     }
 
     public boolean canBreed(World world) {
         return alive
-            && supportsReproduction()
-            && !juvenile
-            && !hasFamily()
-            && isBreedingSeason(world)
-            && !isSurvivalEmergency();
+                && supportsReproduction()
+                && !juvenile
+                && !hasFamily()
+                && isBreedingSeason(world)
+                && !isSurvivalEmergency()
+                && energy > maxEnergy * 0.15;
     }
 
     public boolean isCompatibleMate(Animal other) {
         return other != null
-            && other != this
-            && other.getClass() == this.getClass()
-            && other.isAlive()
-            && !other.isJuvenile()
-            && !other.hasFamily();
+                && other != this
+                && other.getClass() == this.getClass()
+                && other.isAlive()
+                && !other.isJuvenile()
+                && !other.hasFamily();
     }
 
     public void reproduceWith(Animal partner, World world) {
-        if (partner == null || world == null || !canBreed(world) || !partner.canBreed(world) || !isCompatibleMate(partner)) {
+        if (partner == null || world == null || !canBreed(world) || !partner.canBreed(world)
+                || !isCompatibleMate(partner)) {
             return;
         }
 
@@ -337,7 +538,8 @@ public abstract class Animal extends Entity {
         for (int i = 0; i < offspringCount; i++) {
             Vector2 childPosition = world.findNearbyOpenPosition(midpoint, Math.max(12.0, this.getBodyRadius() + 12.0));
             Animal child = createOffspring(world.nextAnimalId(this.name.toLowerCase() + "-baby"), childPosition);
-            if (child == null) continue;
+            if (child == null)
+                continue;
             child.markAsJuvenile();
             child.hunger = Math.min(child.maxHunger * 0.35, child.hunger);
             child.thirst = Math.min(child.maxThirst * 0.35, child.thirst);
@@ -361,27 +563,32 @@ public abstract class Animal extends Entity {
     }
 
     void receiveFamilyFood(double amount) {
-        if (!juvenile || amount <= 0) return;
+        if (!juvenile || amount <= 0)
+            return;
         familyFoodCare += amount;
         updateJuvenileGrowth();
     }
 
     void receiveFamilyWater(double amount) {
-        if (!juvenile || amount <= 0) return;
+        if (!juvenile || amount <= 0)
+            return;
         familyWaterCare += amount;
         updateJuvenileGrowth();
     }
 
     void reduceHungerFromFamily(double amount) {
-        if (amount > 0) hunger = Math.max(0, hunger - amount);
+        if (amount > 0)
+            hunger = Math.max(0, hunger - amount);
     }
 
     void reduceThirstFromFamily(double amount) {
-        if (amount > 0) thirst = Math.max(0, thirst - amount);
+        if (amount > 0)
+            thirst = Math.max(0, thirst - amount);
     }
 
     private void updateJuvenileGrowth() {
-        if (!juvenile || species == null || species.childGrowthCareRequired <= 0) return;
+        if (!juvenile || species == null || species.childGrowthCareRequired <= 0)
+            return;
         double progress = Math.min(1.0, Math.min(familyFoodCare, familyWaterCare) / species.childGrowthCareRequired);
         double startScale = species.childSizeMultiplier;
         size = adultSize * (startScale + (1.0 - startScale) * progress);
@@ -397,13 +604,16 @@ public abstract class Animal extends Entity {
     }
 
     private void updateFamilyBehavior(World world, double deltaTime) {
-        if (!hasFamily()) return;
+        if (!hasFamily())
+            return;
         familyGroup.update();
-        if (!hasFamily()) return;
+        if (!hasFamily())
+            return;
         familyGroup.synchronizeMembersFromLeader();
 
         String stateName = currentState == null ? "" : currentState.getName();
-        if (stateName.contains("FLEE") || stateName.contains("ATTACK") || stateName.contains("EAT") || stateName.contains("DRINK")) {
+        if (stateName.contains("FLEE") || stateName.contains("ATTACK") || stateName.contains("EAT")
+                || stateName.contains("DRINK")) {
             return;
         }
 
@@ -419,10 +629,12 @@ public abstract class Animal extends Entity {
     }
 
     private void updateFamilyFollower(World world, double deltaTime) {
-        if (!hasFamily() || world == null) return;
+        if (!hasFamily() || world == null)
+            return;
 
         Animal leader = familyGroup.getLeader();
-        if (leader == null || leader == this) return;
+        if (leader == null || leader == this)
+            return;
 
         synchronizeFamilyStatsFrom(leader);
 
@@ -430,8 +642,9 @@ public abstract class Animal extends Entity {
         setAnimationState(leaderState);
 
         Entity combatTarget = leader.getCombatTarget();
-        if ((leaderState == AnimalState.HUNTING || leaderState == AnimalState.CHASING || leaderState == AnimalState.ATTACKING)
-            && combatTarget != null && combatTarget.isAlive()) {
+        if ((leaderState == AnimalState.HUNTING || leaderState == AnimalState.CHASING
+                || leaderState == AnimalState.ATTACKING)
+                && combatTarget != null && combatTarget.isAlive()) {
             double supportDistance = getBodyRadius() + leader.getBodyRadius() + 18.0;
             if (position.distanceTo(combatTarget.getPosition()) > supportDistance) {
                 moveToward(combatTarget.getPosition(), world, deltaTime);
@@ -485,25 +698,32 @@ public abstract class Animal extends Entity {
             double breedMultiplier = isBreedingSeason(world) ? 1.45 : 1.0;
             double multiplier = Math.min(1.45, Math.max(needMultiplier, breedMultiplier)); // Giới hạn trần 1.45 lần
             visionRange = baseVisionRange * multiplier;
+            if (world.isNight() && !isNocturnal) {
+                visionRange *= 0.5; // Giảm 50% tầm nhìn vào ban đêm cho thú ăn ngày
+            }
         } else {
             visionRange = baseVisionRange;
         }
 
-        if (!supportsReproduction() || world == null || juvenile || hasFamily()) return;
+        if (!supportsReproduction() || world == null || juvenile || hasFamily())
+            return;
 
         if (canBreed(world)
-            && !detectsPredator(world)
-            && !(currentState instanceof MateSearchState)
-            && (currentState == null || "WANDERING".equals(currentState.getName()))) {
+                && !detectsPredator(world)
+                && !(currentState instanceof MateSearchState)
+                && (currentState == null || "WANDERING".equals(currentState.getName()))) {
             changeState(new MateSearchState());
         }
     }
 
     public void changeState(State newState) {
-        if (newState == null) return;
-        if (this.currentState != null && this.currentState.getClass() == newState.getClass()) return;
+        if (newState == null)
+            return;
+        if (this.currentState != null && this.currentState.getClass() == newState.getClass())
+            return;
         State oldState = this.currentState;
-        if (this.currentState != null) this.currentState.exit(this);
+        if (this.currentState != null)
+            this.currentState.exit(this);
         this.currentState = newState;
         this.currentState.enter(this);
         GameLogger.logStateTransition(this, oldState, newState);
@@ -511,7 +731,8 @@ public abstract class Animal extends Entity {
 
     @Override
     public void update(double deltaTime, World world) {
-        if (deltaTime <= 0 || world == null) return;
+        if (deltaTime <= 0 || world == null)
+            return;
 
         if (!alive && !(currentState instanceof DeadState)) {
             changeState(new DeadState());
@@ -519,12 +740,22 @@ public abstract class Animal extends Entity {
         }
 
         if (alive) {
-            hunger = Math.min(maxHunger, hunger + deltaTime * GameConfig.HUNGER_DECAY_RATE * getHungerDecayMultiplier());
+            hunger = Math.min(maxHunger,
+                    hunger + deltaTime * GameConfig.HUNGER_DECAY_RATE * getHungerDecayMultiplier());
             thirst = Math.min(maxThirst, thirst + deltaTime * GameConfig.THIRST_DECAY_RATE);
             energy = Math.max(0, energy - deltaTime * GameConfig.ENERGY_DECAY_RATE);
-            if (stamina < maxStamina) stamina += deltaTime * 2.0;
+            if (stamina < maxStamina)
+                stamina += deltaTime * 2.0;
 
-            if (hunger > maxHunger * 0.95 || thirst > maxThirst * 0.95) takeDamage(deltaTime * 0.5);
+            if (attackCooldown > 0) {
+                attackCooldown = Math.max(0.0, attackCooldown - deltaTime);
+            }
+
+            if (hunger > maxHunger * 0.95 || thirst > maxThirst * 0.95) {
+                takeDamage(deltaTime * 0.5);
+            } else if (hunger < maxHunger * 0.40 && thirst < maxThirst * 0.40 && energy > maxEnergy * 0.50) {
+                heal(deltaTime * 0.5); // Passive health recovery when well-fed, hydrated, and rested
+            }
             updateDynamicVisionAndReproduction(world);
 
             if (hasFamily() && !isFamilyLeader()) {
@@ -538,7 +769,8 @@ public abstract class Animal extends Entity {
             }
 
             if (isCommittedInteractionState()) {
-                if (currentState != null) currentState.execute(this, world, deltaTime);
+                if (currentState != null)
+                    currentState.execute(this, world, deltaTime);
                 updateFamilyBehavior(world, deltaTime);
 
                 boolean hadVelocity = velocity != null && velocity.length() > 0;
@@ -562,8 +794,10 @@ public abstract class Animal extends Entity {
                 }
             }
 
-            if (strategy != null && !(currentState instanceof MateSearchState)) strategy.apply(this, world, deltaTime);
-            if (currentState != null) currentState.execute(this, world, deltaTime);
+            if (strategy != null && !(currentState instanceof MateSearchState))
+                strategy.apply(this, world, deltaTime);
+            if (currentState != null)
+                currentState.execute(this, world, deltaTime);
             updateFamilyBehavior(world, deltaTime);
 
             boolean hadVelocity = velocity != null && velocity.length() > 0;
@@ -571,20 +805,23 @@ public abstract class Animal extends Entity {
                 moveWithCollision(deltaTime, world);
             }
             updateMovementProgress(hadVelocity, deltaTime);
+            if (lastAttacker != null) {
+                clearLastAttacker();
+            }
         }
     }
 
     private boolean isCommittedInteractionState() {
-        if (currentState == null) return false;
+        if (currentState == null)
+            return false;
         String name = currentState.getName();
         return "EATING".equals(name)
-            || "DRINKING".equals(name)
-            || "CHASING".equals(name)
-            || "ATTACKING".equals(name)
-            || "FLEEING".equals(name)
-            || "RESTING".equals(name);
+                || "DRINKING".equals(name)
+                || "CHASING".equals(name)
+                || "ATTACKING".equals(name)
+                || "FLEEING".equals(name)
+                || "RESTING".equals(name);
     }
-
 
     private void moveWithCollision(double deltaTime, World world) {
         double clearance = world.getMovementClearance(this);
@@ -639,7 +876,8 @@ public abstract class Animal extends Entity {
             double angle = (Math.PI * 2.0 * i) / 16.0;
             Vector2 dir = new Vector2(Math.cos(angle), Math.sin(angle));
             Vector2 candidate = position.add(dir.scale(probeDistance));
-            if (!canMoveTo(world, candidate, clearance)) continue;
+            if (!canMoveTo(world, candidate, clearance))
+                continue;
 
             double score = velocity.length() > 0 ? dir.distanceTo(velocity.normalize()) : 0.0;
             if (score < bestScore) {
@@ -666,21 +904,27 @@ public abstract class Animal extends Entity {
     protected void applySteeringForce(Vector2 steerForce, World world, double maxSpeed, double deltaTime) {
         if (world != null) {
             Vector2 boundaryForce = calculateBoundaryAvoidanceForce(world);
-            if (boundaryForce.length() > 0) steerForce = steerForce.add(boundaryForce.scale(2.6));
+            if (boundaryForce.length() > 0)
+                steerForce = steerForce.add(boundaryForce.scale(2.6));
 
-            Vector2 avoidForce = ai.behavior.SteeringBehaviors.obstacleAvoidance(this, this.velocity, this.visionRange * 0.4, world);
-            if (avoidForce.length() > 0) steerForce = steerForce.add(avoidForce.scale(1.8));
+            Vector2 avoidForce = ai.behavior.SteeringBehaviors.obstacleAvoidance(this, this.velocity,
+                    this.visionRange * 0.4, world);
+            if (avoidForce.length() > 0)
+                steerForce = steerForce.add(avoidForce.scale(1.8));
 
             Vector2 separationForce = calculateLocalSeparationForce(world);
-            if (separationForce.length() > 0) steerForce = steerForce.add(separationForce.scale(2.2));
+            if (separationForce.length() > 0)
+                steerForce = steerForce.add(separationForce.scale(2.2));
         }
 
         this.velocity = this.velocity.add(steerForce.scale(deltaTime * 12.0));
-        if (this.velocity.length() > maxSpeed) this.velocity = this.velocity.normalize().scale(maxSpeed);
+        if (this.velocity.length() > maxSpeed)
+            this.velocity = this.velocity.normalize().scale(maxSpeed);
     }
 
     private Vector2 calculateBoundaryAvoidanceForce(World world) {
-        if (world == null || position == null) return new Vector2(0, 0);
+        if (world == null || position == null)
+            return new Vector2(0, 0);
 
         double clearance = Math.max(world.getMovementClearance(this), this.getBodyRadius() + 14.0);
         double margin = clearance + Math.max(34.0, this.getBodyRadius() * 1.8);
@@ -710,10 +954,12 @@ public abstract class Animal extends Entity {
         double animalRange = Math.max(18.0, this.getBodyRadius() + 18.0);
 
         for (Animal other : world.getAnimals()) {
-            if (other == this || !other.isAlive()) continue;
+            if (other == this || !other.isAlive())
+                continue;
             double desiredDistance = this.getBodyRadius() + other.getBodyRadius() + 10.0;
             double distance = this.position.distanceTo(other.getPosition());
-            if (distance <= 0 || distance > Math.max(animalRange, desiredDistance)) continue;
+            if (distance <= 0 || distance > Math.max(animalRange, desiredDistance))
+                continue;
             Vector2 away = this.position.subtract(other.getPosition()).normalize();
             double strength = (desiredDistance - distance) / desiredDistance;
 
@@ -724,12 +970,16 @@ public abstract class Animal extends Entity {
             boolean otherIsFearless = other.isFearless();
 
             int thisPriority = 0;
-            if (thisIsFearless) thisPriority += 2;
-            if (thisIsPredator) thisPriority += 1;
+            if (thisIsFearless)
+                thisPriority += 2;
+            if (thisIsPredator)
+                thisPriority += 1;
 
             int otherPriority = 0;
-            if (otherIsFearless) otherPriority += 2;
-            if (otherIsPredator) otherPriority += 1;
+            if (otherIsFearless)
+                otherPriority += 2;
+            if (otherIsPredator)
+                otherPriority += 1;
 
             if (thisPriority < otherPriority) {
                 // Loài yếu/nhỏ chủ động nhường đường -> Chịu lực đẩy mạnh hơn để tránh xa
@@ -753,7 +1003,8 @@ public abstract class Animal extends Entity {
         for (environment.Rock rock : world.getRocks()) {
             double desiredDistance = this.getBodyRadius() + rock.getSize() + 8.0;
             double distance = this.position.distanceTo(rock.getPosition());
-            if (distance <= 0 || distance > desiredDistance) continue;
+            if (distance <= 0 || distance > desiredDistance)
+                continue;
             Vector2 away = this.position.subtract(rock.getPosition()).normalize();
             double strength = (desiredDistance - distance) / desiredDistance;
             force = force.add(away.scale(Math.max(0, strength) * 1.4));
@@ -763,7 +1014,8 @@ public abstract class Animal extends Entity {
     }
 
     public void moveToward(Vector2 target, World world, double deltaTime) {
-        if (target == null || world == null || deltaTime <= 0) return;
+        if (target == null || world == null || deltaTime <= 0)
+            return;
         Vector2 actualTarget = target;
         double terrainModifier = world.getTerrainModifierFor(this);
         double maxSpeed = this.speed * terrainModifier;
@@ -779,7 +1031,8 @@ public abstract class Animal extends Entity {
     }
 
     private void updateMovementProgress(boolean expectedMovement, double deltaTime) {
-        if (position == null) return;
+        if (position == null)
+            return;
 
         if (lastProgressPosition == null) {
             lastProgressPosition = position;
@@ -813,24 +1066,57 @@ public abstract class Animal extends Entity {
         wanderTimer = 0;
     }
 
-    public void setAnimationState(AnimalState state) { this.setState(state); }
-    public double getAttackRange() { return attackRange; }
-    public double getAttackSpeed() { return attackSpeed; }
+    public void setAnimationState(AnimalState state) {
+        this.setState(state);
+    }
+
+    public double getAttackRange() {
+        return attackRange;
+    }
+
+    public double getAttackSpeed() {
+        return attackSpeed;
+    }
+
+    public double getAttackCooldown() {
+        return attackCooldown;
+    }
+
+    public void setAttackCooldown(double cooldown) {
+        this.attackCooldown = cooldown;
+    }
+
     public double getAttackDamage() {
-        if (!alive || damage <= 0) return 0;
+        if (!alive || damage <= 0)
+            return 0;
         return damage;
     }
+
     public double getFamilyAttackDamage() {
-        if (!hasFamily()) return getAttackDamage();
+        if (!hasFamily())
+            return getAttackDamage();
         return familyGroup.getTotalAttackDamage();
     }
-    public double getStamina() { return stamina; }
 
-    public void decreaseStamina(double amount) { this.stamina = Math.max(0, this.stamina - amount); }
-    public void recoverStamina(double amount) { this.stamina = Math.min(this.maxStamina, this.stamina + amount); }
-    public void increaseEnergy(double amount) { this.rest(amount); }
+    public double getStamina() {
+        return stamina;
+    }
+
+    public void decreaseStamina(double amount) {
+        this.stamina = Math.max(0, this.stamina - amount);
+    }
+
+    public void recoverStamina(double amount) {
+        this.stamina = Math.min(this.maxStamina, this.stamina + amount);
+    }
+
+    public void increaseEnergy(double amount) {
+        this.rest(amount);
+    }
+
     public void dealDamageTo(Entity target) {
-        if (target == null || !target.isAlive()) return;
+        if (target == null || !target.isAlive())
+            return;
 
         if (target instanceof Animal) {
             Animal targetAnimal = (Animal) target;
@@ -886,19 +1172,53 @@ public abstract class Animal extends Entity {
         return null;
     }
 
-    // [FIXED] Tích hợp cờ Traits vào Radar
+    // Tích hợp cờ Traits vào Radar
     public boolean detectsPredator(World world) {
-        if (world == null || this.isPredator() || this.isFearless()) return false;
+        if (world == null || this.isPredator() || this.isFearless())
+            return false;
         return world.findNearestVisiblePredator(this.position, this.visionRange).isPresent();
     }
 
+    public boolean detectsPredatorWithinDangerRange(World world) {
+        if (world == null || this.isPredator() || this.isFearless())
+            return false;
+        java.util.Optional<Carnivore> predatorOpt = world.findNearestVisiblePredator(this.position, this.visionRange);
+        if (predatorOpt.isPresent()) {
+            double distance = this.position.distanceTo(predatorOpt.get().getPosition());
+            double hungerRatio = this.hunger / this.maxHunger;
+            double recklessnessMultiplier = 1.0 - (hungerRatio * 0.7);
+            double dangerThreshold = this.visionRange * 0.55 * recklessnessMultiplier;
+            return distance <= dangerThreshold;
+        }
+        return false;
+    }
+
+    public Animal getChasingOrAttackingPredator(World world) {
+        if (world == null || !alive)
+            return null;
+        for (Animal other : world.getAnimals()) {
+            if (other == this || !other.isAlive())
+                continue;
+            State otherState = other.getCurrentState();
+            if (otherState instanceof ai.state.ChaseState && ((ai.state.ChaseState) otherState).getTarget() == this) {
+                return other;
+            }
+            if (otherState instanceof ai.state.AttackState && ((ai.state.AttackState) otherState).getTarget() == this) {
+                return other;
+            }
+        }
+        return null;
+    }
+
     public Carnivore getNearestPredator(World world) {
-        if (world == null || this.isPredator() || this.isFearless()) return null;
+        if (world == null || this.isPredator() || this.isFearless())
+            return null;
         return world.findNearestVisiblePredator(this.position, this.visionRange).orElse(null);
     }
 
     public boolean canDetect(Entity entity) {
-        if (entity == null) return false;
+        if (entity == null)
+            return false;
         return this.position.distanceTo(entity.getPosition()) <= visionRange;
     }
 
@@ -911,7 +1231,8 @@ public abstract class Animal extends Entity {
     }
 
     public double edgeDistanceTo(Entity entity) {
-        if (entity == null || entity.getPosition() == null) return Double.MAX_VALUE;
+        if (entity == null || entity.getPosition() == null)
+            return Double.MAX_VALUE;
         double otherRadius = entity.getSize() * 0.5;
         return Math.max(0.0, this.position.distanceTo(entity.getPosition()) - this.getBodyRadius() - otherRadius);
     }

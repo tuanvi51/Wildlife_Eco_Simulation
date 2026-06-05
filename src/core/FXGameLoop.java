@@ -35,11 +35,11 @@ import world.World;
 
 public class FXGameLoop extends Application {
     private static final MapPreset[] MAP_PRESETS = {
-        new MapPreset("Compact 16:9", 1600, 900),
-        new MapPreset("Balanced 16:9", 1920, 1080),
-        new MapPreset("Default 16:9", 2400, 1350),
-        new MapPreset("Large 16:9", 3200, 1800),
-        new MapPreset("Huge 16:9", 3840, 2160)
+            new MapPreset("Compact 16:9", 1600, 900),
+            new MapPreset("Balanced 16:9", 1920, 1080),
+            new MapPreset("Default 16:9", 2400, 1350),
+            new MapPreset("Large 16:9", 3200, 1800),
+            new MapPreset("Huge 16:9", 3840, 2160)
     };
 
     private World world;
@@ -128,7 +128,8 @@ public class FXGameLoop extends Application {
 
         canvas.setOnScroll(e -> {
             if (e.isControlDown()) {
-                if (e.getDeltaY() == 0) return;
+                if (e.getDeltaY() == 0)
+                    return;
                 double zoomFactor = (e.getDeltaY() > 0) ? 1.1 : 0.9;
                 camera.zoomAt(e.getX(), e.getY(), zoomFactor);
             } else {
@@ -326,7 +327,8 @@ public class FXGameLoop extends Application {
 
     private void applyMapSettings(ComboBox<MapPreset> mapSize) {
         MapPreset preset = mapSize.getValue();
-        if (preset == null) preset = MAP_PRESETS[2];
+        if (preset == null)
+            preset = MAP_PRESETS[2];
         spawnConfig.worldWidth = preset.width;
         spawnConfig.worldHeight = preset.height;
     }
@@ -354,7 +356,7 @@ public class FXGameLoop extends Application {
     }
 
     private int sliderValue(Slider slider) {
-        return (int)Math.round(slider.getValue());
+        return (int) Math.round(slider.getValue());
     }
 
     private String spawnToolButtonStyle(boolean selected) {
@@ -367,7 +369,8 @@ public class FXGameLoop extends Application {
 
     private MapPreset findMapPreset(int width, int height) {
         for (MapPreset preset : MAP_PRESETS) {
-            if (preset.width == width && preset.height == height) return preset;
+            if (preset.width == width && preset.height == height)
+                return preset;
         }
         return MAP_PRESETS[2];
     }
@@ -386,7 +389,8 @@ public class FXGameLoop extends Application {
         value.setMinWidth(48);
         value.setAlignment(Pos.CENTER_RIGHT);
         value.setStyle("-fx-text-fill: #d9e8d2; -fx-font-size: 13px; -fx-font-family: Consolas;");
-        slider.valueProperty().addListener((obs, oldValue, newValue) -> value.setText(String.valueOf(sliderValue(slider))));
+        slider.valueProperty()
+                .addListener((obs, oldValue, newValue) -> value.setText(String.valueOf(sliderValue(slider))));
         grid.add(label, 0, row);
         grid.add(slider, 1, row);
         grid.add(value, 2, row);
@@ -438,10 +442,11 @@ public class FXGameLoop extends Application {
     }
 
     private void updateSpawnToolLabel() {
-        if (spawnToolLabel == null) return;
+        if (spawnToolLabel == null)
+            return;
         String text = selectedSpawnTool == null
-            ? "Select a tile, then click the map to spawn"
-            : "Selected: " + selectedSpawnTool.label;
+                ? "Select a tile, then click the map to spawn"
+                : "Selected: " + selectedSpawnTool.label;
         spawnToolLabel.setText(text);
         if (spawnToolbar != null) {
             for (javafx.scene.Node node : spawnToolbar.getChildren()) {
@@ -454,7 +459,8 @@ public class FXGameLoop extends Application {
     }
 
     private void spawnSelectedEntity(double screenX, double screenY) {
-        if (selectedSpawnTool == null || world == null) return;
+        if (selectedSpawnTool == null || world == null)
+            return;
         Vector2 pos = camera.screenToWorld(screenX, screenY);
 
         switch (selectedSpawnTool) {

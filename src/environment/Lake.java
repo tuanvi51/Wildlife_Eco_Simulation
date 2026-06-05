@@ -6,13 +6,24 @@ import geometry.GeometryUtils;
 
 public class Lake extends EnvironmentObject {
     private double waterAmount;
+    private final double maxWaterAmount; // [FIXED] Sức chứa tối đa của hồ nước
     private double estimatedSize; // [FIXED] Bộ nhớ đệm kích thước để không phải tính lại
 
     public Lake(String id, Vector2 position, PolygonShape shape, boolean blocksMovement, double waterAmount) {
         super(id, position, shape, blocksMovement);
         if (waterAmount <= 0) throw new IllegalArgumentException("Water amount must be positive");
         this.waterAmount = waterAmount;
+        this.maxWaterAmount = waterAmount;
         this.estimatedSize = calculateEstimatedSize();
+    }
+
+    public double getMaxWaterAmount() {
+        return maxWaterAmount;
+    }
+
+    public void refill(double amount) {
+        if (amount <= 0) return;
+        this.waterAmount = Math.min(maxWaterAmount, this.waterAmount + amount);
     }
 
     // [FIXED] Trả về kích thước hồ để phục vụ Radar AABB trong SteeringBehaviors

@@ -140,7 +140,21 @@ Tài liệu này tổng hợp trạng thái mới nhất của dự án sau các
 
 ---
 
-## 9. Các cơ chế nền vẫn được giữ
+## 9. Chu kỳ Ngày & Đêm sinh học (Day/Night Cycle)
+
+*   **Quy luật chu kỳ**:
+    *   Bản đồ luân chuyển Ngày/Đêm liên tục theo thời gian thực (chu kỳ 90 giây: 60 giây đầu là ban ngày, 30 giây sau là ban đêm).
+*   **Ảnh hưởng lên Tầm nhìn (Vision Range)**:
+    *   Vào ban đêm, các loài thú ăn ngày (Diurnal - thỏ, nai, voi...) bị **giảm 50% tầm nhìn** do bóng tối.
+    *   Các loài thú ăn đêm (Nocturnal - hổ, sói) và thợ săn được giữ nguyên tầm nhìn đầy đủ, tạo lợi thế săn mồi cực lớn vào ban đêm.
+*   **Ảnh hưởng lên Giờ giấc ngủ nghỉ (Biological Sleep Phase)**:
+    *   Thú ăn ngày sẽ có xu hướng buồn ngủ và ngủ sâu (`RestState`) vào ban đêm.
+    *   Thú ăn đêm sẽ có xu hướng đi ngủ vào ban ngày và hoạt động tích cực săn mồi vào ban đêm.
+    *   Điểm ưu tiên hoạt động ngủ (`SLEEP`) được cộng thêm `3000` điểm khi động vật nằm trong pha ngủ sinh học của nó.
+
+---
+
+## 10. Các cơ chế nền vẫn được giữ
 
 *   Pack hunting và chia sẻ mục tiêu/tầm nhìn giữa predator cùng loài.
 *   Sát thương phản hồi hai chiều dựa trên tương quan sức mạnh.

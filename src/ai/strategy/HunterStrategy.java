@@ -61,19 +61,20 @@ public class HunterStrategy extends BaseStrategy {
         }
 
         // [RETALIATION]
-        // Phản công bất kỳ kẻ tấn công nào trong tầm nhìn (cả ăn thịt, ăn cỏ lẫn thợ săn)
-        if (animal.getLastAttacker() instanceof Animal) {
-            Animal attacker = (Animal) animal.getLastAttacker();
+        // Phản công bất kỳ kẻ tấn công nào trong tầm nhìn hoặc đang rượt đuổi mình (chỉ khi mình mạnh hơn/bằng)
+        Animal attacker = animal.getLastAttacker() instanceof Animal ? (Animal) animal.getLastAttacker() : animal.getChasingOrAttackingPredator(world);
+        if (attacker != null) {
             double distance = animal.getPosition().distanceTo(attacker.getPosition());
 
             if (attacker.isAlive() && distance <= animal.getVisionRange()) {
-                if (!(currentState instanceof ChaseState) && !(currentState instanceof AttackState)) {
-                    animal.changeState(new ChaseState(attacker));
+                if (animal.getPackCombatStrength(world) >= attacker.getPackCombatStrength(world)) {
+                    if (!(currentState instanceof ChaseState) && !(currentState instanceof AttackState)) {
+                        animal.changeState(new ChaseState(attacker));
+                    }
+                    return;
                 }
-                return;
             }
-
-            animal.clearLastAttacker();
+            if (animal.getLastAttacker() != null) animal.clearLastAttacker();
         }
 
         super.apply(animal, world, deltaTime);

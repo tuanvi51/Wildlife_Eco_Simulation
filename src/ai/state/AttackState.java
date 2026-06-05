@@ -10,7 +10,6 @@ import world.World;
 
 public class AttackState implements State {
     private final Entity target;
-    private double attackCooldown = 0.0;
 
     public AttackState(Entity target) {
         this.target = target;
@@ -28,7 +27,8 @@ public class AttackState implements State {
 
     @Override
     public void execute(Animal animal, World world, double deltaTime) {
-        if (animal == null || target == null) return;
+        if (animal == null || target == null)
+            return;
 
         if (animal.getFamilyAttackDamage() <= 0) {
             animal.changeState(new WanderState());
@@ -48,7 +48,8 @@ public class AttackState implements State {
         if (target instanceof Animal) {
             double hungerRatio = animal.getHunger() / animal.getMaxHunger();
             double strengthToleranceMultiplier = 1.0 + (hungerRatio * 0.5); // Càng đói càng liều, ít sợ hãi bỏ chạy hơn
-            if (animal.getPackCombatStrength(world) * strengthToleranceMultiplier < ((Animal) target).getPackCombatStrength(world)) {
+            if (animal.getPackCombatStrength(world) * strengthToleranceMultiplier < ((Animal) target)
+                    .getPackCombatStrength(world)) {
                 animal.changeState(new FleeState(target));
                 return;
             }
@@ -59,10 +60,10 @@ public class AttackState implements State {
             return;
         }
 
-        attackCooldown -= deltaTime;
-        if (attackCooldown <= 0) {
+        double currentCooldown = animal.getAttackCooldown();
+        if (currentCooldown <= 0) {
             animal.dealDamageTo(target);
-            attackCooldown = animal.getAttackSpeed();
+            animal.setAttackCooldown(animal.getAttackSpeed());
 
             if (!target.isAlive()) {
                 handleDefeatedTarget(animal, world);
@@ -82,8 +83,11 @@ public class AttackState implements State {
     }
 
     @Override
-    public void exit(Animal animal) {}
+    public void exit(Animal animal) {
+    }
 
     @Override
-    public String getName() { return "ATTACKING"; }
+    public String getName() {
+        return "ATTACKING";
+    }
 }

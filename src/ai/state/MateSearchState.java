@@ -6,14 +6,27 @@ import geometry.Vector2;
 import world.World;
 
 public class MateSearchState implements State {
-    private Animal partner;
+    private Animal initialPartner;
     private double mateTimer = 0.0;
+    private double stateTimeoutTimer = 0.0; // [FIXED] Tránh kẹt ghép đôi vô tận
     private static final double MATE_DURATION_SECONDS = 1.5;
+    private static final double STATE_TIMEOUT_SECONDS = 12.0;
+
+    public MateSearchState() {
+        this.initialPartner = null;
+    }
+
+    public MateSearchState(Animal partner) {
+        this.initialPartner = partner;
+    }
 
     @Override
     public void enter(Animal animal) {
         if (animal != null) {
             animal.setAnimationState(AnimalState.MATE_SEARCHING);
+            if (initialPartner != null) {
+                animal.setMatePartner(initialPartner);
+            }
         }
     }
 
@@ -21,13 +34,42 @@ public class MateSearchState implements State {
     public void execute(Animal animal, World world, double deltaTime) {
         if (animal == null || world == null || deltaTime <= 0) return;
 
+        // Tăng thời gian chạy trạng thái để chống kẹt
+        stateTimeoutTimer += deltaTime;
+        if (stateTimeoutTimer > STATE_TIMEOUT_SECONDS) {
+            animal.changeState(new WanderState());
+            return;
+        }
+
+        // Nếu bản thân gặp nguy hiểm hoặc đói khát khẩn cấp thì hủy ghép đôi
         if (!animal.canBreed(world) || animal.isSurvivalEmergency() || animal.detectsPredator(world)) {
             animal.changeState(new WanderState());
             return;
         }
 
-        if (partner == null || !partner.canBreed(world) || !animal.isCompatibleMate(partner)) {
+        Animal partner = animal.getMatePartner();
+
+        // Kiểm tra đối tác: nếu đối tác chết, không còn khả năng sinh sản, hoặc đối tác không hướng về mình
+        if (partner != null) {
+            boolean partnerIsActive = partner.isAlive() 
+                && partner.getCurrentState() instanceof MateSearchState 
+                && partner.getMatePartner() == animal;
+            if (!partnerIsActive) {
+                partner = null;
+                animal.setMatePartner(null);
+            }
+        }
+
+        // Nếu chưa có đối tác, tìm đối tác rảnh rỗi trong tầm nhìn
+        if (partner == null) {
             partner = world.findNearestMate(animal, animal.getVisionRange()).orElse(null);
+            if (partner != null) {
+                // Khóa đôi bên với nhau
+                animal.setMatePartner(partner);
+                partner.setMatePartner(animal);
+                // Mời đối tác chuyển trạng thái
+                partner.changeState(new MateSearchState(animal));
+            }
             mateTimer = 0.0;
         }
 
@@ -38,22 +80,26 @@ public class MateSearchState implements State {
         }
 
         double mateDistance = animal.getBodyRadius() + partner.getBodyRadius() + 8.0;
-        if (animal.getPosition().distanceTo(partner.getPosition()) <= mateDistance) {
-            animal.setVelocity(new Vector2(0, 0));
-            partner.setVelocity(new Vector2(0, 0));
-            animal.setAnimationState(AnimalState.MATE_SEARCHING);
-            partner.setAnimationState(AnimalState.MATE_SEARCHING);
+        double currentDist = animal.getPosition().distanceTo(partner.getPosition());
 
+        if (currentDist <= mateDistance) {
+            animal.setVelocity(new Vector2(0, 0));
+            animal.setAnimationState(AnimalState.MATE_SEARCHING);
+
+            // Chỉ tính thời gian ghép đôi nếu cả hai cùng đứng gần nhau
             mateTimer += deltaTime;
             if (mateTimer < MATE_DURATION_SECONDS) {
                 return;
             }
 
-            animal.reproduceWith(partner, world);
-            animal.changeState(new WanderState());
-            if (partner.getCurrentState() instanceof MateSearchState) {
-                partner.changeState(new WanderState());
+            // Giao phối (chỉ thực hiện ở 1 trong 2 con để tránh sinh sản 2 lần)
+            if (animal.getId().compareTo(partner.getId()) < 0) {
+                animal.reproduceWith(partner, world);
             }
+
+            // Giải phóng trạng thái
+            animal.changeState(new WanderState());
+            partner.changeState(new WanderState());
             return;
         }
 
@@ -63,7 +109,15 @@ public class MateSearchState implements State {
     }
 
     @Override
-    public void exit(Animal animal) {}
+    public void exit(Animal animal) {
+        if (animal != null) {
+            Animal partner = animal.getMatePartner();
+            animal.setMatePartner(null);
+            if (partner != null && partner.getMatePartner() == animal) {
+                partner.setMatePartner(null);
+            }
+        }
+    }
 
     @Override
     public String getName() { return "MATE_SEARCHING"; }

@@ -1,5 +1,6 @@
 package entities.animals;
 
+import entities.Entity;
 import geometry.Vector2;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -35,6 +36,14 @@ public class FamilyGroup {
 
     public boolean isLeader(Animal animal) {
         return animal != null && animal == getLeader();
+    }
+
+    public void alertAttacker(Entity attacker) {
+        if (attacker == null || !attacker.isAlive() || !active) return;
+        Animal leader = getLeader();
+        if (leader != null && leader.isAlive() && leader.getLastAttacker() == null) {
+            leader.rememberAttacker(attacker);
+        }
     }
 
     public void addMember(Animal animal) {

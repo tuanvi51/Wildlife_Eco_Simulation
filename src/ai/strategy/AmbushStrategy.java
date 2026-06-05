@@ -57,20 +57,21 @@ public class AmbushStrategy extends BaseStrategy {
         }
 
         // [RETALIATION]
-        // Phản công bất kỳ kẻ tấn công nào trong tầm nhìn (cả ăn thịt, ăn cỏ lẫn thợ săn)
+        // Phản công bất kỳ kẻ tấn công nào trong tầm nhìn hoặc đang rượt đuổi mình (chỉ khi mình mạnh hơn/bằng)
         State currentState = animal.getCurrentState();
-        if (animal.getLastAttacker() instanceof Animal && !(currentState instanceof RestState)) {
-            Animal attacker = (Animal) animal.getLastAttacker();
+        Animal attacker = animal.getLastAttacker() instanceof Animal ? (Animal) animal.getLastAttacker() : animal.getChasingOrAttackingPredator(world);
+        if (attacker != null && !(currentState instanceof RestState)) {
             double distance = animal.getPosition().distanceTo(attacker.getPosition());
 
             if (attacker.isAlive() && distance <= animal.getVisionRange()) {
-                if (!(currentState instanceof ChaseState) && !(currentState instanceof AttackState)) {
-                    animal.changeState(new ChaseState(attacker));
+                if (animal.getPackCombatStrength(world) >= attacker.getPackCombatStrength(world)) {
+                    if (!(currentState instanceof ChaseState) && !(currentState instanceof AttackState)) {
+                        animal.changeState(new ChaseState(attacker));
+                    }
+                    return;
                 }
-                return;
             }
-
-            animal.clearLastAttacker();
+            if (animal.getLastAttacker() != null) animal.clearLastAttacker();
         }
 
         super.apply(animal, world, deltaTime);

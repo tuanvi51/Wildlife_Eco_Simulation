@@ -281,7 +281,50 @@ Slider fish = slider(spawnConfig.fish, 0, 40, 1);
 
 ---
 
-## VIII. Các cơ chế cũ vẫn giữ
+## VIII. Chu kỳ Ngày & Đêm sinh học (Day/Night Cycle)
+
+**Mới bổ sung**: Thế giới luân chuyển Ngày/Đêm liên tục ảnh hưởng trực tiếp đến tầm nhìn và hành vi ngủ nghỉ sinh học của các loài động vật.
+
+### 17. `World.java`
+```java
+public boolean isNight() {
+    double timeInCycle = elapsedTimeSeconds % 90.0;
+    return timeInCycle >= 60.0;
+}
+```
+*   Tự động tính chu kỳ luân phiên 90 giây: 60 giây đầu là ban ngày, 30 giây sau là ban đêm.
+
+### 18. `FXRenderer.java`
+```java
+if (world.isNight()) {
+    gc.setFill(Color.rgb(0, 0, 15, 0.45));
+    gc.fillRect(0, 0, world.getWidth(), world.getHeight());
+}
+```
+*   Render lớp phủ màn đêm xanh lam đậm bán trong suốt khi trời tối.
+
+### 19. `Animal.java`
+```java
+if (world.isNight() && !isNocturnal) {
+    visionRange *= 0.5; // Giảm 50% tầm nhìn vào ban đêm cho thú ăn ngày
+}
+```
+*   Động vật ăn ngày (diurnal - Rabbit, Deer, Elephant) bị giảm 50% tầm nhìn lúc trời tối. Động vật ăn đêm (nocturnal - Tiger, Wolf) và Hunter giữ nguyên tầm nhìn.
+
+### 20. `UtilityAI.java`
+```java
+double baseScore = 0;
+if (world.isNight() && !animal.isNocturnal()) {
+    baseScore += 3000.0;
+} else if (!world.isNight() && animal.isNocturnal()) {
+    baseScore += 3000.0;
+}
+```
+*   Cộng `3000` điểm ưu tiên cho hành vi đi ngủ khi động vật ở trong pha ngủ sinh học của mình. Đồng thời điều chỉnh ngưỡng bắt đầu buồn ngủ từ `15%` năng lượng lên `70%` năng lượng để đi ngủ đúng giờ.
+
+---
+
+## IX. Các cơ chế cũ vẫn giữ
 
 Các thay đổi từ bản mô tả trước vẫn còn là nền tảng của hệ thống:
 
