@@ -33,27 +33,24 @@ public class AggressiveStrategy extends BaseStrategy {
         UtilityAI.UtilityScore bestScore = UtilityAI.evaluateActions(animal, world, lockedChain);
 
         // CƠ CHẾ LIỀU LĨNH (Bold/Aggressive): Phớt lờ trốn chạy nếu sói/predator còn ở
-        // xa (chỉ áp dụng khi chưa bắt đầu chạy trốn và không có kẻ tấn công trực tiếp)
+        // xa (chỉ áp dụng khi chưa bắt đầu chạy trốn)
         boolean isFleeing = "FLEE_CHAIN".equals(lockedChain);
         if (bestScore.bestAction == UtilityAI.Action.FLEE_DANGER && !isFleeing) {
-            Animal activeAttacker = animal.getLastAttacker() instanceof Animal ? (Animal) animal.getLastAttacker() : animal.getChasingOrAttackingPredator(world);
-            if (activeAttacker == null || !activeAttacker.isAlive()) {
-                Optional<Carnivore> predatorOpt = world.findNearestVisiblePredator(animal.getPosition(),
-                        animal.getVisionRange());
-                if (predatorOpt.isPresent()) {
-                    double distance = animal.getPosition().distanceTo(predatorOpt.get().getPosition());
-                    double immediateThreatRange = Math.max(45.0,
-                            animal.getBodyRadius() + predatorOpt.get().getBodyRadius() + 15.0);
-                    if (distance > immediateThreatRange) {
-                        // Bỏ qua sợ hãi và tập trung kiếm ăn hoặc uống nước
-                        double hungerRatio = animal.getHunger() / animal.getMaxHunger();
-                        double thirstRatio = animal.getThirst() / animal.getMaxThirst();
+            Optional<Carnivore> predatorOpt = world.findNearestVisiblePredator(animal.getPosition(),
+                    animal.getVisionRange());
+            if (predatorOpt.isPresent()) {
+                double distance = animal.getPosition().distanceTo(predatorOpt.get().getPosition());
+                double immediateThreatRange = Math.max(45.0,
+                        animal.getBodyRadius() + predatorOpt.get().getBodyRadius() + 15.0);
+                if (distance > immediateThreatRange) {
+                    // Bỏ qua sợ hãi và tập trung kiếm ăn hoặc uống nước
+                    double hungerRatio = animal.getHunger() / animal.getMaxHunger();
+                    double thirstRatio = animal.getThirst() / animal.getMaxThirst();
 
-                        if (thirstRatio > hungerRatio && thirstRatio >= 0.5) {
-                            bestScore = new UtilityAI.UtilityScore(UtilityAI.Action.SEEK_WATER, 4000.0);
-                        } else {
-                            bestScore = new UtilityAI.UtilityScore(UtilityAI.Action.SEEK_FOOD, 4000.0);
-                        }
+                    if (thirstRatio > hungerRatio && thirstRatio >= 0.5) {
+                        bestScore = new UtilityAI.UtilityScore(UtilityAI.Action.SEEK_WATER, 4000.0);
+                    } else {
+                        bestScore = new UtilityAI.UtilityScore(UtilityAI.Action.SEEK_FOOD, 4000.0);
                     }
                 }
             }
@@ -82,15 +79,10 @@ public class AggressiveStrategy extends BaseStrategy {
             case FLEE_DANGER:
                 lockedChain = "FLEE_CHAIN";
                 if (!isStateInChain(currentState, "FLEE_CHAIN")) {
-                    Animal threat = animal.getLastAttacker() instanceof Animal ? (Animal) animal.getLastAttacker() : animal.getChasingOrAttackingPredator(world);
-                    if (threat != null && threat.isAlive()) {
-                        animal.changeState(new FleeState(threat));
-                    } else {
-                        Optional<Carnivore> predatorOpt = world.findNearestVisiblePredator(animal.getPosition(),
-                                animal.getVisionRange());
-                        if (predatorOpt.isPresent()) {
-                            animal.changeState(new FleeState(predatorOpt.get()));
-                        }
+                    Optional<Carnivore> predatorOpt = world.findNearestVisiblePredator(animal.getPosition(),
+                            animal.getVisionRange());
+                    if (predatorOpt.isPresent()) {
+                        animal.changeState(new FleeState(predatorOpt.get()));
                     }
                 }
                 break;

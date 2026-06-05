@@ -208,9 +208,8 @@ Tài liệu này tổng hợp trạng thái mới nhất của dự án sau các
 *   **Cơ chế tự vệ của thành viên đàn (Family Followers Safety)**:
     *   *Tự vệ độc lập:* Followers (con non/thành viên bầy) đang theo leader nếu phát hiện mối đe dọa áp sát sẽ tự động kích hoạt trạng thái chạy trốn `FleeState` thay vì đi theo leader một cách thụ động như trước.
     *   *Chạy trốn đồng tốc:* Khi thủ lĩnh đang hoảng loạn chạy trốn (`FLEEING`), followers di chuyển đuổi theo leader ở tốc độ tối đa (`FLEE_SPEED_MULTIPLIER` * normal speed) để giữ vững liên kết bầy đàn và thoát khỏi vùng nguy hiểm cùng nhau.
-*   **Vá lỗi phớt lờ thợ săn khi quá đói trong Chiến thuật Aggressive (AggressiveStrategy Fix)**:
-    *   *Sửa lỗi:* Động vật ăn cỏ khi chuyển sang chiến thuật liều lĩnh do đói (`AggressiveStrategy`) chỉ tìm kiếm thú ăn thịt `Carnivore` mà bỏ qua Thợ săn (`Hunter`) và kẻ tấn công trực tiếp.
-    *   *Giải pháp:* Đã điều chỉnh `AggressiveStrategy` để kiểm tra mối nguy hại đang hoạt động (`getActiveThreat`). Nếu bị bất kỳ ai tấn công hoặc truy đuổi (kể cả Thợ săn), động vật sẽ lập tức chạy trốn (`FleeState`), chỉ bỏ qua mối nguy khi kẻ săn mồi ở xa và không có tấn công trực tiếp.
+*   **Hiện tượng phớt lờ thợ săn khi quá đói trong Chiến thuật Aggressive (AggressiveStrategy Behavior)**:
+    *   *Mô tả:* Khi chuyển sang chiến thuật liều lĩnh do đói (`AggressiveStrategy`), động vật ăn cỏ chỉ kiểm tra thú ăn thịt `Carnivore` mà bỏ qua Thợ săn (`Hunter`). Điều này khiến chúng phớt lờ và không chạy trốn khỏi thợ săn (đây là đặc trưng được giữ nguyên theo thiết kế hiện tại).
 
 
 ---
