@@ -8,6 +8,7 @@ import ai.state.WanderState;
 import ai.state.DeadState;
 import ai.state.MateSearchState;
 import ai.state.FleeState;
+import ai.state.RestState;
 import entities.Entity;
 import environment.Lake;
 import geometry.Vector2;
@@ -770,6 +771,9 @@ public abstract class Animal extends Entity {
                     changeState(new FleeState(followerThreat));
                 } else {
                     updateFamilyFollower(world, deltaTime);
+                }
+                if (currentState instanceof FleeState || currentState instanceof RestState) {
+                    currentState.execute(this, world, deltaTime);
                 }
                 boolean hadVelocity = velocity != null && velocity.length() > 0;
                 if (velocity != null && velocity.length() > 0) {

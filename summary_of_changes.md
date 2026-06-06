@@ -213,3 +213,15 @@ Tài liệu này tổng hợp trạng thái mới nhất của dự án sau các
 
 
 ---
+
+## 13. Khắc phục lỗi AI con non (Follower) và lỗi gián đoạn giấc ngủ sinh học
+
+Chúng ta đã áp dụng các bản vá lỗi hành vi và chu kỳ sinh học để giải quyết triệt để 2 lỗi logic sau:
+
+*   **Hành vi tự vệ và nghỉ ngơi của động vật con/thành viên đàn (Follower Self-Defense & Rest Recovery)**:
+    *   *Lỗi cũ:* Khi động vật con/thành viên đàn (`follower`) bị kẻ săn mồi tấn công trực tiếp hoặc đe dọa, hệ thống kích hoạt `FleeState` nhưng do lệnh `return;` sớm trong `Animal.update()`, phương thức `FleeState.execute()` bị bỏ qua hoàn toàn. Con non chỉ đứng im tại chỗ (vận tốc bằng 0) chịu chết. Hơn nữa, nếu con non chạy trốn dẫn đến kiệt stamina và đi ngủ (`RestState`), `RestState.execute()` cũng bị bỏ qua khiến nó kẹt ngủ vĩnh viễn không thể tỉnh dậy.
+    *   *Khắc phục:* Cho phép con non/follower thực thi phương thức `execute()` của `currentState` khi trạng thái là `FleeState` hoặc `RestState`. Điều này giúp con non tự vệ chạy trốn linh hoạt và tự thức giấc sau khi hồi phục năng lượng/thể lực đầy đủ.
+*   **Tránh gián đoạn đi săn/tìm nước do giấc ngủ sinh học (Biological Sleep Interruption)**:
+    *   *Lỗi cũ:* Khi động vật đang hoạt động tìm kiếm thức ăn (`FOOD_CHAIN`) hoặc nước uống (`WATER_CHAIN`), nếu trời chuyển sang pha ngủ sinh học của loài đó, điểm Utility của giấc ngủ (`sleepScore`) tăng vọt lên `3000.0`. Điểm này áp đảo hoàn toàn điểm tìm kiếm (khoảng 2040.0 tính cả lock bonus). Kết quả là động vật lăn ra ngủ giữa chừng khi chưa kịp ăn uống, và chỉ thức dậy khi chỉ số nhu cầu chạm mức khẩn cấp nguy kịch `>= 90%`.
+    *   *Khắc phục:* Trong `UtilityAI.calculateSleepScore`, nếu động vật đang trong chuỗi hành vi hoạt động (`lockedChain` là `"FOOD_CHAIN"`, `"WATER_CHAIN"`, hoặc `"FLEE_CHAIN"`) và chưa kiệt sức (energy > 0 và stamina > 0), điểm giấc ngủ sinh học sẽ bị đặt về `0`. Động vật sẽ tiếp tục hoàn thành đợt đi săn/ăn uống/chạy trốn cho đến khi chỉ số giảm về dưới 5% (nhả khóa) rồi mới đi ngủ.
+

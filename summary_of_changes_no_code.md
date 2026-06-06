@@ -117,3 +117,14 @@ Tài liệu này tổng hợp đầy đủ và chi tiết toàn bộ các thay �
 *   **Giới hạn di chuyển theo địa hình**: Hồ nước chỉ cho phép cá bơi lội và chặn tuyệt đối các động vật trên cạn. Bụi cây rậm rạp ngăn chặn chọn lọc các động vật có kích thước lớn đi qua.
 *   **Xác động vật phân hủy**: Khi động vật chết đi, xác của chúng trở thành nguồn thức ăn có sẵn (corpse) cho các loài thú ăn thịt mà không cần đi săn.
 *   **Thuật toán nhường đường**: Khi các thực thể di chuyển chồng chéo hoặc chen chúc nhau, các loài có cấp bậc nhỏ hơn sẽ chủ động né sang một bên nhường đường cho thực thể lớn hơn để tránh ùn tắc di chuyển.
+
+---
+
+## 15. Khắc Phục Lỗi Tự Vệ Của Con Non Và Sự Gián Đoạn Của Giấc Ngủ Sinh Học
+*   **Cơ chế tự vệ độc lập của con non (Follower Self-Defense & Sleep Recovery)**:
+    *   *Lỗi cũ*: Khi động vật con hoặc thành viên đàn bị kẻ săn mồi tấn công, do cơ chế đồng bộ cứng với con đầu đàn nên chúng không tự thực hiện hành vi chạy trốn, dẫn đến việc đứng im tại chỗ chịu cắn. Nếu con non bị kiệt sức và đi ngủ để hồi thể lực, nó cũng bị kẹt ngủ vĩnh viễn và không thể tự tỉnh dậy.
+    *   *Giải pháp*: Cải tiến logic để con non/thành viên đàn có quyền tự chủ thực thi hành vi chạy trốn và ngủ hồi phục khi cần thiết. Chúng sẽ tự vệ linh hoạt để thoát khỏi nguy hiểm và tự động tỉnh dậy ngay khi thể lực/năng lượng sạc đầy để tiếp tục đi theo đàn.
+*   **Ngăn giấc ngủ sinh học cắt ngang việc đi săn/tìm nước (Biological Sleep Interruption)**:
+    *   *Lỗi cũ*: Khi động vật đang tích cực đi tìm thức ăn hoặc nguồn nước uống, nếu chu kỳ ngày/đêm chuyển sang pha ngủ sinh học của loài đó, con vật sẽ đột ngột lăn ra ngủ bất kể nó đang rượt đuổi con mồi hay đi tìm hồ nước. Nó sẽ ngủ lịm đi và chỉ tỉnh dậy khi đói/khát chạm ngưỡng nguy kịch 90%.
+    *   *Giải pháp*: Khóa giấc ngủ sinh học khi động vật đang trong chuỗi hành vi khẩn cấp (đi săn, kiếm ăn, tìm nước, chạy trốn) và chưa bị kiệt sức hoàn toàn. Động vật sẽ tiếp tục hoàn thành mục tiêu kiếm ăn/uống nước của mình để giảm cơn đói khát xuống mức an toàn, sau đó mới tự giác đi ngủ bình yên theo chu kỳ sinh học.
+

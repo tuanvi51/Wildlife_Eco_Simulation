@@ -175,6 +175,11 @@ public class UtilityAI {
             return 0;
         if (animal.getEnergy() <= 0 || animal.getStamina() <= 0)
             return 6000;
+
+        // Tránh gián đoạn chuỗi hành vi tìm thức ăn/nước uống/chạy trốn bởi giấc ngủ sinh học
+        if (!isResting && ("FOOD_CHAIN".equals(lockedChain) || "WATER_CHAIN".equals(lockedChain) || "FLEE_CHAIN".equals(lockedChain))) {
+            return 0;
+        }
         
         double baseScore = 0;
         if (world.isNight() && !animal.isNocturnal()) {
