@@ -26,7 +26,7 @@ public class MateSearchState implements State {
             return;
         }
 
-        if (partner == null || !partner.canBreed(world) || !animal.isCompatibleMate(partner)) {
+        if (partner == null || !partner.isAvailableForMating(world) || !animal.isCompatibleMate(partner)) {
             partner = world.findNearestMate(animal, animal.getVisionRange()).orElse(null);
             mateTimer = 0.0;
         }
@@ -49,7 +49,11 @@ public class MateSearchState implements State {
                 return;
             }
 
-            animal.reproduceWith(partner, world);
+            boolean reproduced = animal.reproduceWith(partner, world);
+            if (!reproduced) {
+                animal.setBreedingCooldown(8.0);
+                partner.setBreedingCooldown(8.0);
+            }
             animal.changeState(new WanderState());
             if (partner.getCurrentState() instanceof MateSearchState) {
                 partner.changeState(new WanderState());

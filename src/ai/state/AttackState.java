@@ -30,6 +30,14 @@ public class AttackState implements State {
     public void execute(Animal animal, World world, double deltaTime) {
         if (animal == null || target == null) return;
 
+        if (world != null) {
+            java.util.Optional<Animal> threat = world.findNearestVisibleThreatFor(animal);
+            if (threat.isPresent() && threat.get() != target) {
+                animal.changeState(new FleeState(threat.get()));
+                return;
+            }
+        }
+
         if (animal.getFamilyAttackDamage() <= 0) {
             animal.changeState(new WanderState());
             return;

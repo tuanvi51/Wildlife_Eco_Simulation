@@ -1,5 +1,6 @@
 package view;
 
+import entities.Entity;
 import entities.animals.*;
 import entities.plants.Plant;
 import environment.Lake;
@@ -39,7 +40,7 @@ public class FXRenderer {
     private final Canvas canvas;
     private final GraphicsContext gc;
     private boolean showDebug = true;
-    private Animal selectedAnimal;
+    private Object selectedEntity;
     private final Map<Class<? extends Animal>, Color> animalRenderConfig;
 
     public FXRenderer(Canvas canvas) {
@@ -60,12 +61,19 @@ public class FXRenderer {
     }
 
     public void toggleDebug() { this.showDebug = !this.showDebug; }
-    public void setSelectedAnimal(Animal animal) { this.selectedAnimal = animal; }
+    public void setSelectedAnimal(Animal animal) { this.selectedEntity = animal; }
+    public void setSelectedEntity(Object entity) { this.selectedEntity = entity; }
+    public Object getSelectedEntity() { return selectedEntity; }
 
     public Animal findAnimalAt(World world, double screenX, double screenY, Camera camera) {
+        Object selected = findEntityAt(world, screenX, screenY, camera);
+        return selected instanceof Animal ? (Animal) selected : null;
+    }
+
+    public Object findEntityAt(World world, double screenX, double screenY, Camera camera) {
         if (world == null || camera == null) return null;
         Vector2 worldPoint = camera.screenToWorld(screenX, screenY);
-        Animal nearest = null;
+        Object nearest = null;
         double nearestDistance = Double.MAX_VALUE;
 
         for (Animal animal : world.getAnimals()) {
@@ -76,7 +84,64 @@ public class FXRenderer {
                 nearestDistance = distance;
             }
         }
+
+        for (Plant plant : world.getPlants()) {
+            double radius = Math.max(7.0, plant.getSize() * 0.9);
+            double distance = worldPoint.distanceTo(plant.getPosition());
+            if ("FruitTree".equals(plant.getName())) {
+                Vector2 canopyCenter = plant.getPosition().add(new Vector2(0, -24));
+                Vector2 trunkCenter = plant.getPosition().add(new Vector2(0, -9));
+                radius = 30.0;
+                distance = Math.min(worldPoint.distanceTo(canopyCenter), worldPoint.distanceTo(trunkCenter));
+            }
+            if (distance <= radius && distance < nearestDistance) {
+                nearest = plant;
+                nearestDistance = distance;
+            }
+        }
+
+        for (Rock rock : world.getRocks()) {
+            double radius = Math.max(14.0, rock.getSize());
+            double distance = worldPoint.distanceTo(rock.getPosition());
+            if (distance <= radius && distance < nearestDistance) {
+                nearest = rock;
+                nearestDistance = distance;
+            }
+        }
+
+        for (Bush bush : world.getBushes()) {
+            double radius = Math.max(15.0, bush.getSize());
+            double distance = worldPoint.distanceTo(bush.getPosition());
+            if (distance <= radius && distance < nearestDistance) {
+                nearest = bush;
+                nearestDistance = distance;
+            }
+        }
+
+        for (DeadAnimal corpse : world.getCorpses()) {
+            double radius = Math.max(8.0, corpse.getSize());
+            double distance = worldPoint.distanceTo(corpse.getPosition());
+            if (distance <= radius && distance < nearestDistance) {
+                nearest = corpse;
+                nearestDistance = distance;
+            }
+        }
+
         return nearest;
+    }
+
+    public boolean isDeleteButtonAt(double screenX, double screenY) {
+        if (selectedEntity == null) return false;
+        double panelW = 300;
+        double x = canvas.getWidth() - panelW - 16;
+        double y = 16;
+        if (x < 380) x = Math.max(16, canvas.getWidth() - panelW - 16);
+        double buttonX = x + 14;
+        double buttonY = y + getSelectedPanelHeight() - 42;
+        double buttonW = panelW - 28;
+        double buttonH = 28;
+        return screenX >= buttonX && screenX <= buttonX + buttonW
+            && screenY >= buttonY && screenY <= buttonY + buttonH;
     }
 
     public void renderWorld(World world, Camera camera) {
@@ -123,8 +188,8 @@ public class FXRenderer {
                 gc.fillRect(pos.getX() - 8, pos.getY() - 18, 16, 18);
                 gc.setFill(Color.rgb(24, 77, 31));
                 gc.fillOval(pos.getX() - 26, pos.getY() - 46, 52, 43);
-                gc.setStroke(Color.rgb(11, 52, 20, 0.7));
-                gc.setLineWidth(1.4);
+                gc.setStroke(plant == selectedEntity ? Color.GOLD : Color.rgb(11, 52, 20, 0.7));
+                gc.setLineWidth(plant == selectedEntity ? 3.0 : 1.4);
                 gc.strokeOval(pos.getX() - 26, pos.getY() - 46, 52, 43);
                 gc.setFill(Color.rgb(223, 120, 92));
                 gc.fillOval(pos.getX() - 10, pos.getY() - 34, 12, 12);
@@ -134,6 +199,11 @@ public class FXRenderer {
             } else {
                 gc.setFill(Color.rgb(105, 184, 70));
                 gc.fillOval(pos.getX() - size * 0.5, pos.getY() - size * 0.5, size, size);
+                if (plant == selectedEntity) {
+                    gc.setStroke(Color.GOLD);
+                    gc.setLineWidth(3.0);
+                    gc.strokeOval(pos.getX() - size * 0.5, pos.getY() - size * 0.5, size, size);
+                }
             }
         }
 
@@ -141,8 +211,8 @@ public class FXRenderer {
             Vector2 pos = rock.getPosition();
             gc.setFill(ROCK_FILL);
             gc.fillOval(pos.getX() - 14, pos.getY() - 10, 28, 18);
-            gc.setStroke(ROCK_STROKE);
-            gc.setLineWidth(1);
+            gc.setStroke(rock == selectedEntity ? Color.GOLD : ROCK_STROKE);
+            gc.setLineWidth(rock == selectedEntity ? 3.0 : 1.0);
             gc.strokeOval(pos.getX() - 12, pos.getY() - 9, 24, 16);
         }
 
@@ -150,8 +220,8 @@ public class FXRenderer {
             Vector2 pos = bush.getPosition();
             gc.setFill(Color.rgb(38, 105, 48, 0.85));
             gc.fillOval(pos.getX() - 15, pos.getY() - 12, 30, 24);
-            gc.setStroke(Color.rgb(22, 75, 28));
-            gc.setLineWidth(1.5);
+            gc.setStroke(bush == selectedEntity ? Color.GOLD : Color.rgb(22, 75, 28));
+            gc.setLineWidth(bush == selectedEntity ? 3.0 : 1.5);
             gc.strokeOval(pos.getX() - 13, pos.getY() - 11, 26, 22);
         }
 
@@ -160,6 +230,11 @@ public class FXRenderer {
             double radius = 14.0;
             gc.setFill(CORPSE_COLOR);
             gc.fillOval(pos.getX() - radius / 2.0, pos.getY() - radius / 2.0, radius, radius);
+            if (corpse == selectedEntity) {
+                gc.setStroke(Color.GOLD);
+                gc.setLineWidth(3.0);
+                gc.strokeOval(pos.getX() - radius / 2.0, pos.getY() - radius / 2.0, radius, radius);
+            }
         }
 
         for (Animal animal : world.getAnimals()) {
@@ -175,12 +250,12 @@ public class FXRenderer {
             }
             gc.setFill(renderColor);
             gc.fillOval(pos.getX() - radius / 2.0, pos.getY() - radius / 2.0, radius, radius);
-            gc.setStroke(animal == selectedAnimal ? Color.GOLD : Color.BLACK);
-            gc.setLineWidth(animal == selectedAnimal ? 4 : 2);
+            gc.setStroke(animal == selectedEntity ? Color.GOLD : Color.BLACK);
+            gc.setLineWidth(animal == selectedEntity ? 4 : 2);
             gc.strokeOval(pos.getX() - radius / 2.0, pos.getY() - radius / 2.0, radius, radius);
 
             // Draw vision range circle for selected animal
-            if (animal == selectedAnimal) {
+            if (animal == selectedEntity) {
                 gc.setStroke(Color.rgb(255, 215, 0, 0.28)); // Semitransparent Gold
                 gc.setLineWidth(1.5);
                 double vr = animal.getVisionRange();
@@ -197,7 +272,10 @@ public class FXRenderer {
         gc.restore();
 
         if (showDebug) drawDebugHud(world, camera);
-        drawSelectedAnimalHud();
+        if (selectedEntity != null && !world.containsEntity(selectedEntity)) {
+            selectedEntity = null;
+        }
+        drawSelectedEntityHud();
     }
 
     private void drawGrassBasePattern(World world) {
@@ -261,14 +339,22 @@ public class FXRenderer {
             (int) (world.getElapsedTimeSeconds() % 60)), 20, 70);
 
         gc.setFill(Color.rgb(255, 215, 0));
-        gc.fillText("Controls: [D] Debug | [R] Reset/Menu | Click animal = Inspect", 20, 90);
+        gc.fillText("Controls: [D] Debug | [R] Reset/Menu | Click entity = Inspect", 20, 90);
     }
 
-    private void drawSelectedAnimalHud() {
-        if (selectedAnimal == null || !selectedAnimal.isAlive()) return;
+    private int getSelectedPanelHeight() {
+        return selectedEntity instanceof Animal ? 282 : 180;
+    }
 
+    private void drawSelectedEntityHud() {
+        if (selectedEntity == null) return;
+        if (selectedEntity instanceof Animal && !((Animal) selectedEntity).isAlive()) return;
+        if (selectedEntity instanceof Plant && !((Plant) selectedEntity).isAlive()) return;
+        if (selectedEntity instanceof DeadAnimal && !((DeadAnimal) selectedEntity).isAlive()) return;
+
+        Animal selectedAnimal = selectedEntity instanceof Animal ? (Animal) selectedEntity : null;
         double panelW = 300;
-        double panelH = 206;
+        double panelH = getSelectedPanelHeight();
         double x = canvas.getWidth() - panelW - 16;
         double y = 16;
         if (x < 380) x = Math.max(16, canvas.getWidth() - panelW - 16);
@@ -281,15 +367,63 @@ public class FXRenderer {
 
         gc.setFont(Font.font("Consolas", FontWeight.BOLD, 15));
         gc.setFill(Color.WHITE);
-        gc.fillText("Selected: " + selectedAnimal.getName() + "  " + selectedAnimal.getId(), x + 14, y + 24);
+        gc.fillText("Selected: " + getSelectedName(), x + 14, y + 24);
         gc.setFont(Font.font("Consolas", 12));
-        gc.fillText("State: " + selectedAnimal.getState(), x + 14, y + 44);
+        gc.fillText("Id: " + getSelectedId(), x + 14, y + 44);
 
-        drawBar("HP", selectedAnimal.getHealth(), selectedAnimal.getMaxHealth(), x + 14, y + 66, panelW - 28);
-        drawBar("Hunger", selectedAnimal.getHunger(), selectedAnimal.getMaxHunger(), x + 14, y + 92, panelW - 28);
-        drawBar("Thirst", selectedAnimal.getThirst(), selectedAnimal.getMaxThirst(), x + 14, y + 118, panelW - 28);
-        drawBar("Energy", selectedAnimal.getEnergy(), selectedAnimal.getMaxEnergy(), x + 14, y + 144, panelW - 28);
-        drawBar("Strength", selectedAnimal.getCombatStrength(), selectedAnimal.getStrength(), x + 14, y + 170, panelW - 28);
+        if (selectedAnimal != null) {
+            gc.fillText("State: " + selectedAnimal.getState(), x + 14, y + 64);
+            drawBar("HP", selectedAnimal.getHealth(), selectedAnimal.getMaxHealth(), x + 14, y + 84, panelW - 28);
+            drawBar("Hunger", selectedAnimal.getHunger(), selectedAnimal.getMaxHunger(), x + 14, y + 110, panelW - 28);
+            drawBar("Thirst", selectedAnimal.getThirst(), selectedAnimal.getMaxThirst(), x + 14, y + 136, panelW - 28);
+            drawBar("Energy", selectedAnimal.getEnergy(), selectedAnimal.getMaxEnergy(), x + 14, y + 162, panelW - 28);
+            drawBar("Strength", selectedAnimal.getCombatStrength(), selectedAnimal.getStrength(), x + 14, y + 188, panelW - 28);
+        } else if (selectedEntity instanceof Plant) {
+            Plant plant = (Plant) selectedEntity;
+            drawBar("HP", plant.getHealth(), plant.getMaxHealth(), x + 14, y + 66, panelW - 28);
+            drawBar("Growth", plant.getGrowth(), plant.getMaxGrowth(), x + 14, y + 92, panelW - 28);
+        } else if (selectedEntity instanceof Rock) {
+            Rock rock = (Rock) selectedEntity;
+            gc.fillText(String.format("Size: %.0f", rock.getSize()), x + 14, y + 68);
+            gc.fillText("Blocks movement: " + rock.blocksMovement(), x + 14, y + 88);
+        } else if (selectedEntity instanceof Bush) {
+            Bush bush = (Bush) selectedEntity;
+            gc.fillText(String.format("Size: %.0f", bush.getSize()), x + 14, y + 68);
+            gc.fillText("Blocks movement: true", x + 14, y + 88);
+        } else if (selectedEntity instanceof DeadAnimal) {
+            DeadAnimal corpse = (DeadAnimal) selectedEntity;
+            gc.fillText(String.format("Size: %.0f", corpse.getSize()), x + 14, y + 68);
+            gc.fillText("Type: Corpse", x + 14, y + 88);
+        }
+
+        drawDeleteButton(x + 14, y + panelH - 42, panelW - 28, 28);
+    }
+
+    private String getSelectedName() {
+        if (selectedEntity instanceof Entity) return ((Entity) selectedEntity).getName();
+        if (selectedEntity instanceof Rock) return "Rock";
+        if (selectedEntity instanceof Bush) return "Bush";
+        if (selectedEntity instanceof DeadAnimal) return "Corpse";
+        return selectedEntity.getClass().getSimpleName();
+    }
+
+    private String getSelectedId() {
+        if (selectedEntity instanceof Entity) return ((Entity) selectedEntity).getId();
+        if (selectedEntity instanceof Rock) return ((Rock) selectedEntity).getId();
+        if (selectedEntity instanceof Bush) return ((Bush) selectedEntity).getId();
+        if (selectedEntity instanceof DeadAnimal) return ((DeadAnimal) selectedEntity).getId();
+        return "unknown";
+    }
+
+    private void drawDeleteButton(double x, double y, double width, double height) {
+        gc.setFill(Color.rgb(154, 34, 34));
+        gc.fillRoundRect(x, y, width, height, 8, 8);
+        gc.setStroke(Color.rgb(245, 150, 132));
+        gc.setLineWidth(1.2);
+        gc.strokeRoundRect(x, y, width, height, 8, 8);
+        gc.setFont(Font.font("Consolas", FontWeight.BOLD, 12));
+        gc.setFill(Color.WHITE);
+        gc.fillText("Delete Entity", x + 88, y + 18);
     }
 
     private void drawBar(String label, double value, double max, double x, double y, double width) {

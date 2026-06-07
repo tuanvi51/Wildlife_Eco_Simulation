@@ -49,7 +49,7 @@ public class FleeState implements State {
                 ((Herbivore) animal).fleeFrom(predator.getPosition(), world, deltaTime);
             }
         } else {
-            animal.fleeFrom(predator.getPosition(), deltaTime);
+            animal.fleeFrom(predator.getPosition(), world, deltaTime);
         }
 
         // Mức tụt thể lực khi hoảng loạn

@@ -1,77 +1,73 @@
-# Tổng hợp các thay đổi hiện tại
+# Tong hop cac thay doi hien tai
 
-Tài liệu này tổng hợp trạng thái mới nhất của dự án sau các chỉnh sửa gần đây, tập trung vào các thay đổi so với bản mô tả cũ trong tài liệu trước đó.
+Tai lieu nay tong hop trang thai moi nhat cua du an sau cac dot chinh sua gan day.
 
 ---
 
-## 1. Menu khởi tạo mô phỏng 2 lớp
+## 1. Menu khoi tao mo phong 2 lop va map preset 16:9
 
 *   **Settings menu**:
-    *   Tách màn hình menu đầu tiên thành lớp cấu hình tổng quát.
-    *   Người dùng chọn `Map Width` và `Map Height` bằng dropdown.
-    *   Có hai chế độ:
-        *   `Default Mode`: dùng số lượng entity hardcode trong `SpawnConfig`.
-        *   `Advanced Mode`: chuyển sang lớp cấu hình nâng cao.
+    *   Tach menu dau tien thanh lop cau hinh tong quat.
+    *   Nguoi dung chon kich thuoc map bang dropdown preset 16:9, khong nhap so tuy y.
+    *   Cac preset hien co:
+        *   `Compact 16:9 (1600 x 900)`
+        *   `Balanced 16:9 (1920 x 1080)`
+        *   `Default 16:9 (2400 x 1350)`
+        *   `Large 16:9 (3200 x 1800)`
+        *   `Huge 16:9 (3840 x 2160)`
+    *   Co hai che do:
+        *   `Default Mode`: dung so luong entity mac dinh trong `SpawnConfig`.
+        *   `Advanced Mode`: chuyen sang lop cau hinh nang cao.
 *   **Advanced menu**:
-    *   Chỉ hiện khi người dùng chọn `Advanced Mode`.
-    *   Cho phép chỉnh số lượng từng entity bằng slider: thỏ, nai, sói, voi, hổ, thợ săn, cá, cỏ, cây, đá, bụi, hồ, forest.
-    *   Có nút `Back` để quay lại lớp settings.
-*   **Tác động code**:
-    *   `FXGameLoop.java` chuyển từ menu một lớp sang `createSettingsMenu()` và `createAdvancedMenu()`.
-    *   `SpawnConfig.java` có thêm `worldWidth`, `worldHeight`.
-    *   `World` được tạo theo kích thước map người dùng chọn thay vì chỉ dùng hằng số cố định.
+    *   Chi hien khi nguoi dung chon `Advanced Mode`.
+    *   Cho phep chinh so luong entity bang slider: rabbit, deer, wolf, elephant, tiger, hunter, fish, grass, tree, rock, bush, lake, forest.
+    *   Fish slider gioi han toi da `40`.
+    *   Hunter slider gioi han toi da `1`.
+    *   Co nut `Back` de quay lai settings.
+*   **Map default**:
+    *   `GameConfig.WORLD_WIDTH = 2400`.
+    *   `GameConfig.WORLD_HEIGHT = 1350`.
+    *   `SpawnConfig` cung dung default `2400 x 1350`.
 
 ---
 
-## 2. Cân bằng map và terrain procedural
+## 2. Camera, zoom va viewport
 
-*   **Map mặc định nhỏ hơn**:
-    *   `GameConfig.WORLD_WIDTH` giảm còn `2400`.
-    *   `GameConfig.WORLD_HEIGHT` giảm còn `1600`.
-*   **Terrain bớt sát nhau**:
-    *   `WorldSpawner.java` thêm cơ chế đặt terrain theo footprint.
-    *   Lake và forest không còn spawn hoàn toàn độc lập kiểu random dễ sát nhau.
-    *   Nếu map quá chật để đạt khoảng hở lý tưởng, thuật toán chọn vị trí có khoảng trống tốt nhất.
-*   **Coverage terrain được giảm lại**:
-    *   Lake coverage giảm còn khoảng `10%`.
-    *   Forest coverage giảm còn khoảng `28%`.
-*   **Chống terrain tràn biên**:
-    *   Lake/forest dùng placement radius lớn hơn radius render của blob organic.
-    *   Shape organic có khoảng an toàn để ít bị văng khỏi rìa map khi người dùng chọn map nhỏ.
-
----
-
-## 3. Camera và tương tác viewport
-
-*   **Giữ camera pan/zoom**:
-    *   Phím mũi tên vẫn pan camera.
-    *   Chuột phải kéo vẫn pan camera.
-    *   Touchpad scroll thường pan camera.
+*   Camera van cho pan/zoom:
+    *   Phim mui ten pan camera.
+    *   Chuot phai + keo pan camera.
+    *   Scroll thuong pan camera.
     *   `Ctrl + scroll` zoom.
-    *   Pinch zoom vẫn hoạt động.
-*   **Zoom theo vị trí con trỏ**:
-    *   `Camera.zoomAt(...)` giúp zoom vào điểm người dùng đang trỏ, không ép zoom vào tâm map.
-*   **Map size động**:
-    *   Khi map size thay đổi từ menu, camera constraint cập nhật theo kích thước world hiện tại.
+    *   Pinch zoom native tren touchpad.
+*   `Camera.zoomAt(...)` giup zoom theo vi tri con tro, khong ep zoom ve tam map.
+*   Khi map size thay doi tu menu, camera constraint cap nhat theo world moi.
 
 ---
 
-## 4. Terrain ảnh hưởng tốc độ theo loài
+## 3. Terrain procedural va can bang map
 
-*   **Thêm `TerrainEffectSystem.java`**:
-    *   Tách luật terrain thành class riêng trong package `environment`.
-    *   Không rải logic `if rabbit/predator` vào từng state hoặc từng animal.
+*   `WorldSpawner.java` dung placement footprint de dat lake/forest thoang hon.
+*   Lake/forest khong con spawn doc lap kieu random de dan sat nhau qua muc.
+*   Neu map qua chat, thuat toan chon vi tri co clearance tot nhat thay vi dat bua.
+*   Coverage hien tai:
+    *   Lake coverage khoang `10%`.
+    *   Forest coverage khoang `28%`.
+*   Lake/forest dung placement radius lon hon render radius de giam nguy co blob organic tran khoi map.
+
+---
+
+## 4. Terrain effect theo loai
+
+*   Them `TerrainEffectSystem.java` de tach rule terrain khoi state/animal.
 *   **Forest**:
-    *   Thỏ nhanh hơn rõ rệt trong forest.
-    *   Herbivore khác được lợi nhẹ.
-    *   Predator và hunter bị giảm tốc do bụi rậm/cây cối.
+    *   Rabbit nhanh hon ro ret.
+    *   Herbivore khac duoc loi nhe.
+    *   Carnivore va hunter bi giam toc.
 *   **Grassland**:
-    *   Predator và hunter có lợi thế tốc độ.
-    *   Thỏ hơi bất lợi hơn so với khi ở forest.
-*   **Water không còn rule tốc độ riêng**:
-    *   Cá là loài duy nhất di chuyển hợp lệ trong hồ.
-    *   Động vật trên cạn vốn đã bị chặn khỏi nước, nên water speed modifier đã được bỏ khỏi `TerrainEffectSystem`.
-*   **Áp dụng vào nhiều kiểu di chuyển**:
+    *   Predator va hunter co loi the toc do.
+    *   Rabbit hoi bat loi hon so voi forest.
+*   `WATER` khong con speed rule rieng.
+*   Modifier terrain duoc ap dung vao:
     *   Wander.
     *   Move/search chung.
     *   Predator chase.
@@ -80,75 +76,118 @@ Tài liệu này tổng hợp trạng thái mới nhất của dự án sau các
 
 ---
 
-## 5. Herbivore biết chạy vào rừng khi bị săn
+## 5. Herbivore chu dong chay vao forest
 
-*   **Thêm tìm nơi trú rừng**:
-    *   `World.findBestForestRefuge(...)` chọn forest phù hợp theo hai yếu tố:
-        *   Gần herbivore.
-        *   Xa predator.
-*   **FleeState được nâng cấp**:
-    *   Herbivore trên cạn ưu tiên chạy về forest gần đó nếu đang bị predator đuổi.
-    *   Nếu không có forest gần, hoặc đã ở trong forest, nó dùng flee logic cũ.
-    *   Fish/aquatic bị loại khỏi cơ chế này.
-*   **Ý nghĩa gameplay**:
-    *   Forest không chỉ là vùng bonus tốc độ thụ động.
-    *   Herbivore chủ động tìm lợi thế terrain khi nguy hiểm.
+*   `World.findBestForestRefuge(...)` chon forest refuge dua tren:
+    *   Khoang cach tu herbivore toi forest.
+    *   Khoang cach tu predator toi forest.
+*   `FleeState` cho herbivore tren can uu tien chay ve forest khi bi predator duoi.
+*   Fish/aquatic khong dung co che nay.
+*   Neu khong co forest phu hop, animal dung flee logic binh thuong.
 
 ---
 
-## 6. Bộ nhớ nguồn nước hoạt động đúng
+## 6. Bo nho nguon nuoc
 
-*   **Lỗi cũ**:
-    *   `knownWaterPosition` tồn tại trong `Animal`, nhưng `SearchWaterState` không dùng.
-    *   `DrinkingState` không lưu lại vị trí hồ sau khi uống.
-*   **Sửa mới**:
-    *   Khi vào `DrinkingState` hoặc đang uống, animal lưu shore point của lake bằng `rememberWaterPosition(...)`.
-    *   Khi tìm nước mà không thấy hồ trong vision, `SearchWaterState` kiểm tra `knownWaterPosition`.
-    *   Nếu memory hợp lệ, animal đi tới nguồn nước cũ thay vì wander random.
-    *   Nếu memory point bị blocked, memory bị clear để tránh kẹt.
+*   `DrinkingState` luu shore point cua lake bang `rememberWaterPosition(...)`.
+*   `SearchWaterState` dung `knownWaterPosition` khi animal khong thay lake trong tam nhin.
+*   Neu diem memory bi blocked, memory bi clear de tranh ket.
 
 ---
 
-## 7. Giảm bùng nổ số lượng cá
+## 7. Can bang fish va nguon thuc an duoi nuoc
 
-*   **Spawn ban đầu**:
-    *   `SpawnConfig.fish` giảm từ số lượng cao trước đó xuống `2`.
-    *   Slider fish trong Advanced Mode giới hạn tối đa `40` thay vì mức rất cao.
-*   **Sinh sản**:
-    *   `AnimalSpecies.FISH` breeding cycle tăng lên `360s`.
-    *   Breeding window chỉ còn `4s`.
-    *   Mỗi lần sinh sản chỉ sinh `1` cá con.
-*   **Mục tiêu**:
-    *   Cá không có thiên địch tự nhiên ngoài hunter nên cần hạn chế overpopulation.
-    *   Giảm nguy cơ lag do số lượng fish tăng quá nhanh.
+*   Fish spawn ban dau thap hon (`SpawnConfig.fish = 2`).
+*   Fish slider gioi han toi da `40`.
+*   `AnimalSpecies.FISH`:
+    *   Breeding cycle `360s`.
+    *   Breeding window `4s`.
+    *   Moi lan sinh san chi sinh `1` fish.
+*   `Algae` khong con sinh ra `Grass`.
+*   `Plant.update(...)` tao `Algae` offspring cho algae, va `World.addPlant(...)` validate de algae chi duoc dat trong lake.
 
 ---
 
-## 8. Toolbar Spawn Entity - Tiện ích sáng tạo trong game
+## 8. Lake unlimited
 
-*   **Thanh công cụ Top Center**:
-    *   Khi vào simulation, một HBox toolbar xuất hiện phía trên cùng màn hình.
-    *   Chứa các nút biểu tượng cho: Rabbit, Deer, Wolf, Elephant, Tiger, Hunter, Grass, Tree, Rock, Bush.
-*   **Cơ chế Click-to-Spawn**:
-    *   Người dùng click chọn một loại tool trên thanh công cụ (nút sẽ đổi màu sang vàng `GOLD` để báo hiệu đang chọn).
-    *   Sau đó click chuột trái vào bất kỳ vị trí nào trên bản đồ để sinh ra thực thể đó tại tọa độ thế giới tương ứng.
-    *   Hỗ trợ spawn liên tục nhiều thực thể cùng loại cực nhanh.
-*   **Thiết kế kỹ thuật**:
-    *   Sử dụng enum `SpawnTool` để quản lý các loại tool.
-    *   Logic click chuột trái trong `FXGameLoop.java` ưu tiên xử lý spawn nếu có tool đang chọn, nếu không mới thực hiện chọn (select) động vật.
-    *   ID của thực thể spawn thủ công có dạng `manual-[type]-[sequence]`.
+*   Ho nuoc khong con can vinh vien:
+    *   `Lake.isDry()` luon tra `false`.
+    *   `Lake.drink(amount)` tra ve luong nuoc da uong nhung khong tru `waterAmount`.
+*   `World.update(...)` khong con goi bay hoi nuoc trong mua drought.
+*   Tac dong gameplay:
+    *   Terrestrial animal khong con chet hang loat vi lake can qua nhieu chu ky.
+    *   Fish/algae khong bi pha ecosystem do nuoc mat vinh vien.
 
 ---
 
-## 9. Các cơ chế nền vẫn được giữ
+## 9. Toolbar spawn entity trong game
 
-*   Pack hunting và chia sẻ mục tiêu/tầm nhìn giữa predator cùng loài.
-*   Sát thương phản hồi hai chiều dựa trên tương quan sức mạnh.
-*   Dynamic vision scaling theo đói/khát.
-*   Xóa mud terrain.
-*   Lake chặn động vật trên cạn, fish chỉ sống trong lake.
-*   Bush chặn chọn lọc theo loại/kích thước thực thể.
-*   Dead animal/corpse là nguồn thức ăn cho carnivore.
-*   Gỡ kẹt movement và local separation phân cấp.
+*   Khi simulation dang chay, toolbar hien o top center.
+*   Nguoi dung chon tool roi click vao map de spawn:
+    *   Rabbit, Deer, Wolf, Elephant, Tiger, Hunter.
+    *   Grass, Tree.
+    *   Rock, Bush.
+*   Tool dang chon doi mau de de nhin.
+*   Click lai tool dang chon de huy chon.
+*   ID entity spawn thu cong co dang `manual-[type]-[sequence]`.
+*   Fish/lake/terrain khong nam trong toolbar spawn hien tai.
+
+---
+
+## 10. Select va delete entity trong info panel
+
+*   Selection duoc mo rong tu chi `Animal` sang:
+    *   Animal.
+    *   Plant (`Grass`, `FruitTree`, `Algae` neu click trung).
+    *   Rock.
+    *   Bush.
+    *   DeadAnimal/corpse.
+*   Khong cho select/delete:
+    *   Lake.
+    *   TerrainZone.
+*   Info panel co nut `Delete Entity`.
+*   `World.removeEntity(...)` xoa entity khoi list tuong ung va remove animal khoi spatial grid neu can.
+*   Tree hit-test da sua de click vao tan cay hoac than cay deu select duoc.
+*   Panel info da tang chieu cao de nut delete khong de len dong thong tin cuoi.
+
+---
+
+## 11. Sua cac loi AI va logic nghiep vu
+
+*   **Mating lock loop**:
+    *   `Animal` co `breedingCooldown`.
+    *   `reproduceWith(...)` tra ve `boolean`.
+    *   Neu sinh san fail vi khong spawn duoc offspring, cap bo me bi cooldown de khong lap lai lien tuc.
+*   **One-sided mating chase**:
+    *   `World.findNearestMate(...)` chi chon mate dang available.
+    *   Mate dang ban an/uong/chay/trang thai khac khong bi khoa lam target giao phoi.
+*   **Flee distance**:
+    *   `UtilityAI` giu flee score toi `1.45 * visionRange`, dong bo voi `FleeState`.
+*   **Drink range**:
+    *   `UtilityAI` dung `animal.getSize() + 5.0`, khop voi `SearchWaterState` va `DrinkingState`.
+*   **Non-herbivore flee physics**:
+    *   `Animal.fleeFrom(..., world, deltaTime)` dung steering + obstacle avoidance.
+    *   `FleeState` khong con goi ham flee gan thang velocity cho non-herbivore.
+*   **Family follower bi tan cong**:
+    *   Follower neu co `lastAttacker` se chuyen sang flee.
+    *   Leader cung duoc bao nguy va chuyen sang flee.
+*   **Predator awareness khi chase/attack**:
+    *   `World.findNearestVisibleThreatFor(...)` tim threat manh hon trong tam nhin.
+    *   `ChaseState` va `AttackState` co the bo target hien tai de flee threat.
+*   **Health recovery**:
+    *   Animal hoi mau nhe khi khong doi/khong khat nang va con energy.
+
+---
+
+## 12. Cac co che nen van giu
+
+*   Pack hunting va chia se muc tieu/tam nhin giua predator cung loai.
+*   Retaliatory damage dua tren tuong quan suc manh.
+*   Dynamic vision scaling theo doi/khat.
+*   Xoa mud terrain.
+*   Lake chan terrestrial, fish/algae chi hop le trong lake.
+*   Bush chan chon loc theo loai/kich thuoc thuc the.
+*   Dead animal/corpse la nguon thuc an cho carnivore.
+*   Movement unstuck va hierarchy yielding.
 
 ---

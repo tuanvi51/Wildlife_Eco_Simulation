@@ -14,6 +14,7 @@ import entities.animals.Carnivore;
 import entities.animals.Herbivore;
 import entities.animals.DeadAnimal;
 import entities.animals.Fish;
+import entities.animals.Hunter;
 import entities.plants.Plant;
 import entities.plants.Algae;
 import environment.Lake;
@@ -100,10 +101,6 @@ public class World {
             currentSeason = Season.BREEDING;
         } else {
             currentSeason = Season.DROUGHT;
-            // Mùa hạn hán: Hồ nước bay hơi hao hụt nước tự nhiên
-            for (Lake lake : lakes) {
-                lake.drink(1.8 * deltaTime);
-            }
         }
 
         // Cập nhật thực thể (Truyền world vào hàm update chuẩn)
@@ -265,6 +262,37 @@ public class World {
         return Optional.ofNullable(nearest);
     }
 
+    public Optional<Animal> findNearestVisibleThreatFor(Animal animal) {
+        if (animal == null || animal.getPosition() == null || animal.isFearless()) return Optional.empty();
+        double visionRange = animal.getVisionRange();
+        List<Entity> nearby = spatialGrid.queryRadius(animal.getPosition(), visionRange);
+        Animal nearest = null;
+        double nearestDistance = Double.MAX_VALUE;
+        double hungerRatio = animal.getHunger() / animal.getMaxHunger();
+        double dangerTolerance = 1.15 + hungerRatio * 0.35;
+
+        for (Entity entity : nearby) {
+            if (!(entity instanceof Animal) || entity == animal || !entity.isAlive()) continue;
+            Animal other = (Animal) entity;
+            if (other.getClass() == animal.getClass()) continue;
+
+            double distance = animal.getPosition().distanceTo(other.getPosition());
+            if (distance > visionRange || distance >= nearestDistance) continue;
+
+            boolean canHurtAnimal = other.isPredator()
+                || other instanceof Hunter
+                || other.isFearless()
+                || other.getFamilyAttackDamage() > 0;
+            if (!canHurtAnimal) continue;
+
+            if (other.getPackCombatStrength(this) > animal.getPackCombatStrength(this) * dangerTolerance) {
+                nearest = other;
+                nearestDistance = distance;
+            }
+        }
+        return Optional.ofNullable(nearest);
+    }
+
     public Optional<DeadAnimal> findNearestCorpse(Vector2 position) {
         if (position == null) return Optional.empty();
         DeadAnimal nearest = null;
@@ -384,7 +412,7 @@ public class World {
         double nearestDistance = Double.MAX_VALUE;
 
         for (Animal animal : animals) {
-            if (animal == seeker || !seeker.isCompatibleMate(animal) || !animal.canBreed(this)) continue;
+            if (animal == seeker || !seeker.isCompatibleMate(animal) || !animal.isAvailableForMating(this)) continue;
             double distance = seeker.getPosition().distanceTo(animal.getPosition());
             if (distance <= visionRange && distance < nearestDistance) {
                 nearestDistance = distance;
@@ -466,6 +494,39 @@ public class World {
     }
     public void addTerrainZone(TerrainZone zone) { if (zone != null) terrainZones.add(zone); }
     public void addTreePosition(Vector2 position) { if (position != null) treePositions.add(position); }
+
+    public boolean removeEntity(Object target) {
+        if (target == null) return false;
+
+        if (target instanceof Animal) {
+            boolean removed = animals.remove(target);
+            if (removed) spatialGrid.removeEntity((Animal) target);
+            return removed;
+        }
+        if (target instanceof Plant) {
+            return plants.remove(target);
+        }
+        if (target instanceof Rock) {
+            return rocks.remove(target);
+        }
+        if (target instanceof Bush) {
+            return bushes.remove(target);
+        }
+        if (target instanceof DeadAnimal) {
+            return corpses.remove(target);
+        }
+        return false;
+    }
+
+    public boolean containsEntity(Object target) {
+        if (target == null) return false;
+        if (target instanceof Animal) return animals.contains(target);
+        if (target instanceof Plant) return plants.contains(target);
+        if (target instanceof Rock) return rocks.contains(target);
+        if (target instanceof Bush) return bushes.contains(target);
+        if (target instanceof DeadAnimal) return corpses.contains(target);
+        return false;
+    }
 
     private double getPlacementClearance(Entity entity) {
         if (entity == null) return 0.0;

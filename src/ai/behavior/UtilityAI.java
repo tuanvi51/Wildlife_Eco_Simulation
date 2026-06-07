@@ -75,7 +75,7 @@ public class UtilityAI {
             boolean isFleeing = "FLEE_CHAIN".equals(lockedChain);
             double hungerRatio = animal.getHunger() / animal.getMaxHunger();
             double recklessnessMultiplier = 1.0 - (hungerRatio * 0.7); // Càng đói càng liều, khoảng cách sợ hãi thu hẹp lại
-            double dangerThreshold = isFleeing ? (animal.getVisionRange() * 0.9) : (animal.getVisionRange() * 0.5);
+            double dangerThreshold = isFleeing ? (animal.getVisionRange() * 1.45) : (animal.getVisionRange() * 0.5);
             dangerThreshold *= recklessnessMultiplier;
             if (distance <= dangerThreshold) return 5000.0;
         }
@@ -105,7 +105,8 @@ public class UtilityAI {
         if (!isDrinking && thirstRatio < GameConfig.THIRST_ALERT_LEVEL) return 0;
 
         Optional<Lake> lakeOpt = world.findNearestVisibleLake(animal.getPosition(), animal.getVisionRange());
-        if (lakeOpt.isPresent() && lakeOpt.get().canDrinkFrom(animal.getPosition(), 5.0)) return thirstRatio * 100;
+        double drinkRange = animal.getSize() + 5.0;
+        if (lakeOpt.isPresent() && lakeOpt.get().canDrinkFrom(animal.getPosition(), drinkRange)) return thirstRatio * 100;
         return 0;
     }
 

@@ -144,12 +144,20 @@ public class FXGameLoop extends Application {
         canvas.setOnMouseClicked(e -> {
             if (!simulationRunning || world == null || e.getButton() != MouseButton.PRIMARY)
                 return;
+            if (renderer.isDeleteButtonAt(e.getX(), e.getY())) {
+                Object selected = renderer.getSelectedEntity();
+                if (world.removeEntity(selected)) {
+                    renderer.setSelectedEntity(null);
+                    renderer.renderWorld(world, camera);
+                }
+                return;
+            }
             if (selectedSpawnTool != null) {
                 spawnSelectedEntity(e.getX(), e.getY());
                 return;
             }
-            Animal selected = renderer.findAnimalAt(world, e.getX(), e.getY(), camera);
-            renderer.setSelectedAnimal(selected);
+            Object selected = renderer.findEntityAt(world, e.getX(), e.getY(), camera);
+            renderer.setSelectedEntity(selected);
         });
     }
 

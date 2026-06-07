@@ -53,6 +53,7 @@ public abstract class Animal extends Entity {
     protected double stuckTimer;
     protected Vector2 unstuckDirection;
     protected double unstuckTimer;
+    protected double breedingCooldown;
 
     // ==========================================
     // HỆ THỐNG TRAITS (ĐẶC ĐIỂM SINH HỌC)
@@ -221,6 +222,14 @@ public abstract class Animal extends Entity {
         velocity = fleeDirection.scale(speed * GameConfig.FLEE_SPEED_MULTIPLIER);
     }
 
+    public void fleeFrom(Vector2 dangerPosition, World world, double deltaTime) {
+        if (dangerPosition == null || world == null || !alive || deltaTime <= 0) return;
+        double terrainModifier = world.getTerrainModifierFor(this);
+        double maxSpeed = speed * GameConfig.FLEE_SPEED_MULTIPLIER * terrainModifier;
+        Vector2 steer = ai.behavior.SteeringBehaviors.flee(position, dangerPosition, maxSpeed, velocity);
+        applySteeringForce(steer, world, maxSpeed, deltaTime);
+    }
+
     public void wander(World world, double deltaTime) {
         wander(world, deltaTime, AnimalState.WANDERING);
     }
@@ -306,8 +315,20 @@ public abstract class Animal extends Entity {
             && supportsReproduction()
             && !juvenile
             && !hasFamily()
+            && breedingCooldown <= 0
             && isBreedingSeason(world)
             && !isSurvivalEmergency();
+    }
+
+    public boolean isAvailableForMating(World world) {
+        if (!canBreed(world)) return false;
+        if (currentState == null) return true;
+        String stateName = currentState.getName();
+        return "WANDERING".equals(stateName) || "MATE_SEARCHING".equals(stateName);
+    }
+
+    public void setBreedingCooldown(double seconds) {
+        breedingCooldown = Math.max(breedingCooldown, seconds);
     }
 
     public boolean isCompatibleMate(Animal other) {
@@ -319,9 +340,9 @@ public abstract class Animal extends Entity {
             && !other.hasFamily();
     }
 
-    public void reproduceWith(Animal partner, World world) {
+    public boolean reproduceWith(Animal partner, World world) {
         if (partner == null || world == null || !canBreed(world) || !partner.canBreed(world) || !isCompatibleMate(partner)) {
-            return;
+            return false;
         }
 
         int offspringCount = species.minOffspring;
@@ -348,7 +369,14 @@ public abstract class Animal extends Entity {
 
         if (family.getMembers().size() <= 2) {
             family.dissolve();
+            setBreedingCooldown(12.0);
+            partner.setBreedingCooldown(12.0);
+            return false;
         }
+
+        setBreedingCooldown(Math.max(8.0, species.breedingCycleSeconds * 0.35));
+        partner.setBreedingCooldown(Math.max(8.0, partner.species.breedingCycleSeconds * 0.35));
+        return true;
     }
 
     protected void markAsJuvenile() {
@@ -523,11 +551,34 @@ public abstract class Animal extends Entity {
             thirst = Math.min(maxThirst, thirst + deltaTime * GameConfig.THIRST_DECAY_RATE);
             energy = Math.max(0, energy - deltaTime * GameConfig.ENERGY_DECAY_RATE);
             if (stamina < maxStamina) stamina += deltaTime * 2.0;
+            if (breedingCooldown > 0) breedingCooldown = Math.max(0, breedingCooldown - deltaTime);
 
             if (hunger > maxHunger * 0.95 || thirst > maxThirst * 0.95) takeDamage(deltaTime * 0.5);
+            if (health < maxHealth
+                && hunger < maxHunger * 0.70
+                && thirst < maxThirst * 0.70
+                && energy > maxEnergy * 0.20) {
+                heal(deltaTime * 0.35);
+            }
             updateDynamicVisionAndReproduction(world);
 
             if (hasFamily() && !isFamilyLeader()) {
+                if (lastAttacker != null && lastAttacker.isAlive()) {
+                    Animal leader = familyGroup.getLeader();
+                    changeState(new ai.state.FleeState(lastAttacker));
+                    if (leader != null && leader != this && leader.isAlive()) {
+                        leader.rememberAttacker(lastAttacker);
+                        leader.changeState(new ai.state.FleeState(lastAttacker));
+                    }
+                    clearLastAttacker();
+                    if (currentState != null) currentState.execute(this, world, deltaTime);
+                    boolean hadVelocity = velocity != null && velocity.length() > 0;
+                    if (velocity != null && velocity.length() > 0) {
+                        moveWithCollision(deltaTime, world);
+                    }
+                    updateMovementProgress(hadVelocity, deltaTime);
+                    return;
+                }
                 updateFamilyFollower(world, deltaTime);
                 boolean hadVelocity = velocity != null && velocity.length() > 0;
                 if (velocity != null && velocity.length() > 0) {

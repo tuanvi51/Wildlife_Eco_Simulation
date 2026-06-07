@@ -35,7 +35,7 @@ public class Lake extends EnvironmentObject {
     }
 
     public boolean isDry() {
-        return waterAmount <= 0;
+        return false;
     }
 
 
@@ -89,12 +89,8 @@ public class Lake extends EnvironmentObject {
     }
 
     public double drink(double amount) {
-        if (amount <= 0 || waterAmount <= 0) return 0;
-
-        double actualAmount = Math.min(amount, waterAmount);
-        waterAmount -= actualAmount;
-
-        return actualAmount;
+        if (amount <= 0) return 0;
+        return amount;
     }
 
     public Vector2 getNearestShorePoint(Vector2 from) {

@@ -26,6 +26,14 @@ public class ChaseState implements State {
 
     @Override
     public void execute(Animal animal, World world, double deltaTime) {
+        if (world != null) {
+            java.util.Optional<Animal> threat = world.findNearestVisibleThreatFor(animal);
+            if (threat.isPresent() && threat.get() != prey) {
+                animal.changeState(new FleeState(threat.get()));
+                return;
+            }
+        }
+
         if (animal.getEnergy() <= 0 && !animal.isSurvivalEmergency()) {
             animal.changeState(new RestState());
             return;
