@@ -76,6 +76,10 @@ public class World {
     private Season currentSeason;
     public Season getCurrentSeason() { return currentSeason; }
     public boolean isDrought() { return currentSeason == Season.DROUGHT; }
+    public boolean isNight() {
+        double timeInCycle = elapsedTimeSeconds % 90.0;
+        return timeInCycle >= 60.0;
+    }
 
     public int getWidth() { return width; }
     public int getHeight() { return height; }
@@ -376,7 +380,7 @@ public class World {
         Plant nearest = null;
         double nearestDistance = Double.MAX_VALUE;
         for (Plant plant : plants) {
-            if (!plant.isAlive()) continue;
+            if (!plant.isAlive() || !plant.hasResource()) continue;
             double distance = position.distanceTo(plant.getPosition());
             if (distance < nearestDistance) { nearestDistance = distance; nearest = plant; }
         }
@@ -391,7 +395,7 @@ public class World {
         boolean seekerIsAquatic = (seeker.getMovementType() == Animal.MovementType.AQUATIC);
 
         for (Plant plant : plants) {
-            if (!plant.isAlive()) continue;
+            if (!plant.isAlive() || !plant.hasResource()) continue;
 
             // Aquatic seeker (Fish) can only eat Algae. Terrestrial seeker cannot eat Algae.
             boolean plantIsAlgae = "Algae".equals(plant.getName());
@@ -412,7 +416,12 @@ public class World {
         double nearestDistance = Double.MAX_VALUE;
 
         for (Animal animal : animals) {
-            if (animal == seeker || !seeker.isCompatibleMate(animal) || !animal.isAvailableForMating(this)) continue;
+            if (animal == seeker || !seeker.isCompatibleMate(animal) || !animal.canBreed(this)) continue;
+            boolean isWilling = animal.getCurrentState() == null
+                || animal.getCurrentState() instanceof ai.state.WanderState
+                || (animal.getCurrentState() instanceof ai.state.MateSearchState
+                    && (animal.getMatePartner() == null || animal.getMatePartner() == seeker));
+            if (!isWilling) continue;
             double distance = seeker.getPosition().distanceTo(animal.getPosition());
             if (distance <= visionRange && distance < nearestDistance) {
                 nearestDistance = distance;

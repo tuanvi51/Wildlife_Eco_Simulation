@@ -10,7 +10,6 @@ import world.World;
 
 public class AttackState implements State {
     private final Entity target;
-    private double attackCooldown = 0.0;
 
     public AttackState(Entity target) {
         this.target = target;
@@ -30,12 +29,10 @@ public class AttackState implements State {
     public void execute(Animal animal, World world, double deltaTime) {
         if (animal == null || target == null) return;
 
-        if (world != null) {
-            java.util.Optional<Animal> threat = world.findNearestVisibleThreatFor(animal);
-            if (threat.isPresent() && threat.get() != target) {
-                animal.changeState(new FleeState(threat.get()));
-                return;
-            }
+        entities.Entity threat = animal.getActiveThreat(world);
+        if (threat != null && threat != target && threat.isAlive()) {
+            animal.changeState(new FleeState(threat));
+            return;
         }
 
         if (animal.getFamilyAttackDamage() <= 0) {
@@ -67,10 +64,9 @@ public class AttackState implements State {
             return;
         }
 
-        attackCooldown -= deltaTime;
-        if (attackCooldown <= 0) {
+        if (animal.getAttackCooldown() <= 0) {
             animal.dealDamageTo(target);
-            attackCooldown = animal.getAttackSpeed();
+            animal.setAttackCooldown(animal.getAttackSpeed());
 
             if (!target.isAlive()) {
                 handleDefeatedTarget(animal, world);

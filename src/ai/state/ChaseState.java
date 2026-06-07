@@ -26,12 +26,10 @@ public class ChaseState implements State {
 
     @Override
     public void execute(Animal animal, World world, double deltaTime) {
-        if (world != null) {
-            java.util.Optional<Animal> threat = world.findNearestVisibleThreatFor(animal);
-            if (threat.isPresent() && threat.get() != prey) {
-                animal.changeState(new FleeState(threat.get()));
-                return;
-            }
+        entities.Entity threat = animal.getActiveThreat(world);
+        if (threat != null && threat != prey && threat.isAlive()) {
+            animal.changeState(new FleeState(threat));
+            return;
         }
 
         if (animal.getEnergy() <= 0 && !animal.isSurvivalEmergency()) {
@@ -54,6 +52,20 @@ public class ChaseState implements State {
             return;
         }
 
+        if (animal instanceof Carnivore && world != null) {
+            java.util.Optional<DeadAnimal> corpseOpt = world.findNearestVisibleCorpse(animal.getPosition(), animal.getVisionRange());
+            if (corpseOpt.isPresent() && corpseOpt.get().isEdible()) {
+                DeadAnimal corpse = corpseOpt.get();
+                double distToCorpse = animal.getPosition().distanceTo(corpse.getPosition());
+                double eatThreshold = animal.getInteractDistance() + animal.getSize() * 0.5 + corpse.getSize() * 0.5;
+
+                if (distToCorpse <= eatThreshold || distToCorpse <= animal.getVisionRange() * 0.5) {
+                    animal.changeState(new SearchFoodState());
+                    return;
+                }
+            }
+        }
+
         if (prey instanceof Animal) {
             double hungerRatio = animal.getHunger() / animal.getMaxHunger();
             double strengthToleranceMultiplier = 1.0 + (hungerRatio * 0.5); // Càng đói càng liều, ít sợ hãi bỏ chạy hơn
@@ -74,7 +86,7 @@ public class ChaseState implements State {
 
         if (distanceToPrey > softLoseDistance) {
             lostTargetTimer += deltaTime;
-            if (lostTargetTimer >= 0.45) {
+            if (lostTargetTimer >= 1.5) {
                 animal.changeState(new SearchFoodState());
                 return;
             }

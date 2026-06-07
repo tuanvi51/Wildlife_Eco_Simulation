@@ -144,12 +144,12 @@ public class SteeringBehaviors {
 
     public static Vector2 obstacleAvoidance(Animal animal, Vector2 currentVelocity,
                                              double lookAhead, World world) {
-        if (animal == null || animal.getPosition() == null || currentVelocity == null || currentVelocity.length() == 0 || world == null) {
+        if (animal == null || animal.getPosition() == null || currentVelocity == null || world == null) {
             return new Vector2(0, 0);
         }
 
         Vector2 position = animal.getPosition();
-        Vector2 normVel = currentVelocity.normalize();
+        Vector2 normVel = currentVelocity.length() > 0.1 ? currentVelocity.normalize() : new Vector2(1, 0);
         Vector2 aheadPos  = position.add(normVel.scale(lookAhead));
         Vector2 leftPos   = position.add(rotate(normVel, -30).scale(lookAhead * 0.7));
         Vector2 rightPos  = position.add(rotate(normVel, +30).scale(lookAhead * 0.7));
@@ -177,7 +177,8 @@ public class SteeringBehaviors {
             if (currentLake != null) {
                 // If any probe point goes out of the lake, steer back to the lake center
                 if (!currentLake.contains(aheadPos) || !currentLake.contains(leftPos) || !currentLake.contains(rightPos)) {
-                    return seek(position, currentLake.getPosition(), currentVelocity.length(), currentVelocity);
+                    double speed = Math.max(animal.getSpeed(), 30.0);
+                    return seek(position, currentLake.getPosition(), speed, currentVelocity);
                 }
             }
         } else {
@@ -186,7 +187,7 @@ public class SteeringBehaviors {
                 if (rock.getPosition().distanceTo(position) > lookAhead + rock.getSize()) continue;
 
                 if (rock.contains(aheadPos) || rock.contains(leftPos) || rock.contains(rightPos)) {
-                    return buildAvoidForce(currentVelocity, rock.getPosition(), position);
+                    return buildAvoidForce(animal, currentVelocity, rock.getPosition(), position, leftPos, rightPos);
                 }
             }
 
@@ -197,7 +198,7 @@ public class SteeringBehaviors {
                 if (lake.getPosition().distanceTo(position) > lookAhead + lake.getSize()) continue;
 
                 if (lake.contains(aheadPos) || lake.contains(leftPos) || lake.contains(rightPos)) {
-                    return buildAvoidForce(currentVelocity, lake.getPosition(), position);
+                    return buildAvoidForce(animal, currentVelocity, lake.getPosition(), position, leftPos, rightPos);
                 }
             }
         }
@@ -318,11 +319,14 @@ public class SteeringBehaviors {
         );
     }
 
-    private static Vector2 buildAvoidForce(Vector2 currentVelocity, Vector2 obstaclePosition, Vector2 position) {
-        Vector2 avoidForce = currentVelocity.perpendicular().normalize().scale(currentVelocity.length() * 1.2);
-        Vector2 toObstacle = obstaclePosition.subtract(position);
+    private static Vector2 buildAvoidForce(Animal animal, Vector2 currentVelocity, Vector2 obstaclePosition,
+                                           Vector2 position, Vector2 leftPos, Vector2 rightPos) {
+        double animalSpeed = animal != null ? animal.getSpeed() : 50.0;
+        double forceScale = Math.max(animalSpeed * 1.5, currentVelocity.length() * 1.2);
+        Vector2 refDir = currentVelocity.length() > 0.1 ? currentVelocity : new Vector2(1, 0);
+        Vector2 avoidForce = refDir.perpendicular().normalize().scale(forceScale);
 
-        if (avoidForce.dot(toObstacle) > 0) {
+        if (leftPos.distanceTo(obstaclePosition) > rightPos.distanceTo(obstaclePosition)) {
             avoidForce = avoidForce.scale(-1.0);
         }
         return avoidForce;

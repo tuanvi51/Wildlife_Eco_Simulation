@@ -1,6 +1,7 @@
 package ai.strategy;
 
 import ai.state.*;
+import entities.Entity;
 import entities.animals.Animal;
 import world.World;
 
@@ -30,7 +31,18 @@ public class HumanHunterStrategy extends BaseStrategy {
         }
 
         if (targetPrey != null) {
-            if (!(currentState instanceof ChaseState) && !(currentState instanceof AttackState)) {
+            Entity currentTarget = null;
+            if (currentState instanceof ChaseState) {
+                currentTarget = ((ChaseState) currentState).getTarget();
+            } else if (currentState instanceof AttackState) {
+                currentTarget = ((AttackState) currentState).getTarget();
+            }
+
+            if (animal.edgeDistanceTo(targetPrey) <= animal.getAttackRange()) {
+                if (!(currentState instanceof AttackState) || currentTarget != targetPrey) {
+                    animal.changeState(new AttackState(targetPrey));
+                }
+            } else if (!(currentState instanceof ChaseState) || currentTarget != targetPrey) {
                 animal.changeState(new ChaseState(targetPrey));
             }
             return;

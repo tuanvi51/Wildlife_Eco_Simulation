@@ -131,6 +131,9 @@ Tai lieu nay tong hop trang thai moi nhat cua du an sau cac dot chinh sua gan da
 *   Click lai tool dang chon de huy chon.
 *   ID entity spawn thu cong co dang `manual-[type]-[sequence]`.
 *   Fish/lake/terrain khong nam trong toolbar spawn hien tai.
+*   Toolbar cung co speed controls `1x`, `2x`, `4x`.
+*   Phim tat `1`, `2`, `4` doi toc do mo phong tuong ung.
+*   `FXGameLoop` nhan `deltaTime` voi `simulationSpeed` truoc khi goi `SimulationEngine.update(...)`.
 
 ---
 
@@ -152,7 +155,16 @@ Tai lieu nay tong hop trang thai moi nhat cua du an sau cac dot chinh sua gan da
 
 ---
 
-## 11. Sua cac loi AI va logic nghiep vu
+## 11. Render day/night va visual feedback
+
+*   `FXRenderer` co night overlay dua tren chu ky ngay/dem cua `World`.
+*   Dem bat dau o giay `60` trong chu ky `90s`, khop `World.isNight()`.
+*   Overlay dung mau den-xanh trong suot va fade `6s` khi vao/ra dem.
+*   HUD/debug va info panel duoc ve sau overlay nen van ro, khong bi toi theo world.
+
+---
+
+## 12. Sua cac loi AI va logic nghiep vu
 
 *   **Mating lock loop**:
     *   `Animal` co `breedingCooldown`.
@@ -174,12 +186,15 @@ Tai lieu nay tong hop trang thai moi nhat cua du an sau cac dot chinh sua gan da
 *   **Predator awareness khi chase/attack**:
     *   `World.findNearestVisibleThreatFor(...)` tim threat manh hon trong tam nhin.
     *   `ChaseState` va `AttackState` co the bo target hien tai de flee threat.
+*   **Hunter chase/attack target**:
+    *   `HumanHunterStrategy` khong giu mai target cu khi dang chase.
+    *   Hunter retarget con gan nhat hop le va chuyen sang `AttackState` neu target da vao range.
 *   **Health recovery**:
     *   Animal hoi mau nhe khi khong doi/khong khat nang va con energy.
 
 ---
 
-## 12. Cac co che nen van giu
+## 13. Cac co che nen van giu
 
 *   Pack hunting va chia se muc tieu/tam nhin giua predator cung loai.
 *   Retaliatory damage dua tren tuong quan suc manh.

@@ -24,11 +24,6 @@ public class SearchFoodState implements State {
 
         if (animal instanceof Herbivore) {
             Herbivore herb = (Herbivore) animal;
-            double hungerRatio = herb.getHunger() / herb.getMaxHunger();
-            if (hungerRatio < 0.45) {
-                animal.changeState(new WanderState());
-                return;
-            }
             Optional<Plant> plantOpt = world.findNearestVisiblePlant(herb, herb.getVisionRange());
 
             if (plantOpt.isPresent() && plantOpt.get().isAlive()) {
@@ -50,10 +45,6 @@ public class SearchFoodState implements State {
         else if (animal instanceof Carnivore) {
             Carnivore hunter = (Carnivore) animal;
             double hungerRatio = hunter.getHunger() / hunter.getMaxHunger();
-            if (hungerRatio < 0.45) {
-                animal.changeState(new WanderState());
-                return;
-            }
             Optional<DeadAnimal> corpseOpt = world.findNearestVisibleCorpse(hunter.getPosition(), hunter.getVisionRange());
 
             if (corpseOpt.isPresent() && corpseOpt.get().isEdible()) {

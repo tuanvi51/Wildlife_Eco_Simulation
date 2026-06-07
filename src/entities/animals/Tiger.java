@@ -8,6 +8,7 @@ public class Tiger extends Carnivore {
     public Tiger(String id, Vector2 position) {
         super(id, AnimalSpecies.TIGER, position);
         this.strategy = new AmbushStrategy();
+        this.isNocturnal = true;
     }
 
     @Override

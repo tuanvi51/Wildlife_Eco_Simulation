@@ -2,36 +2,62 @@ package ai.state;
 
 import entities.animals.Animal;
 import entities.animals.AnimalState;
-import entities.animals.Carnivore;
 import geometry.Vector2;
 import world.World;
 
 public class RestState implements State {
+    private boolean initialized = false;
+    private boolean biologicalSleep = false;
+
     @Override
     public void enter(Animal animal) {
         if (animal != null) {
             animal.setVelocity(new Vector2(0, 0));
             animal.setAnimationState(AnimalState.RESTING);
         }
+        initialized = false;
     }
 
     @Override
     public void execute(Animal animal, World world, double deltaTime) {
         if (animal == null || world == null) return;
 
-        // Đang nghỉ mà thấy predator thì phải bật dậy chạy ngay, không nằm chờ bị cắn.
-        Carnivore predator = animal.getNearestPredator(world);
-        if (predator != null) {
-            animal.changeState(new FleeState(predator));
+        if (!initialized) {
+            biologicalSleep = (world.isNight() && !animal.isNocturnal()) || (!world.isNight() && animal.isNocturnal());
+            initialized = true;
+        }
+
+        entities.Entity threat = animal.getActiveThreat(world);
+        if (threat != null && threat.isAlive()) {
+            animal.changeState(new FleeState(threat));
             return;
         }
 
-        // Hồi phục cực nhanh
-        animal.rest(50.0 * deltaTime);
-        animal.recoverStamina(50.0 * deltaTime);
+        if (animal.isSurvivalEmergency() && animal.getStamina() >= 30.0) {
+            animal.changeState(new WanderState());
+            return;
+        }
 
-        // [FIXED] Phải đầy 90% (khớp hoàn toàn với UtilityAI ở trên) mới cho chuyển State
-        if (animal.getEnergy() >= animal.getMaxEnergy() * 0.90 && animal.getStamina() >= 90.0) {
+        boolean isSleepPhase = (world.isNight() && !animal.isNocturnal()) || (!world.isNight() && animal.isNocturnal());
+        double recoveryRate = biologicalSleep ? 12.0 : 45.0;
+        animal.rest(recoveryRate * deltaTime);
+        animal.recoverStamina(recoveryRate * deltaTime);
+
+        if (animal.getHunger() < animal.getMaxHunger() * 0.50 && animal.getThirst() < animal.getMaxThirst() * 0.50) {
+            animal.heal(12.0 * deltaTime);
+        }
+
+        boolean shouldWakeUp = false;
+        if (biologicalSleep) {
+            boolean isExhausted = animal.getStamina() < 50.0;
+            if (!isSleepPhase && !isExhausted) {
+                shouldWakeUp = true;
+            }
+        } else if (animal.getEnergy() >= animal.getMaxEnergy() * 0.95 && animal.getStamina() >= 95.0) {
+            shouldWakeUp = true;
+        }
+
+        if (shouldWakeUp) {
             animal.changeState(new WanderState());
         }
     }

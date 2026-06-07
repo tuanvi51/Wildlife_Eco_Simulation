@@ -39,8 +39,9 @@ public class EatingState implements State {
         animal.setVelocity(new Vector2(0, 0));
         animal.setAnimationState(AnimalState.EATING);
 
-        if (animal.detectsPredator(world)) {
-            animal.changeState(new FleeState(animal.getNearestPredator(world)));
+        entities.Entity threat = animal.getActiveThreat(world);
+        if (threat != null && threat.isAlive()) {
+            animal.changeState(new FleeState(threat));
             return;
         }
 

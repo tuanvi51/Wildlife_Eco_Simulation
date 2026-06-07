@@ -8,6 +8,7 @@ public class Wolf extends Carnivore {
 	public Wolf (String id, Vector2 position) {
 		super(id, AnimalSpecies.WOLF, position);
 		this.strategy = new HunterStrategy();
+        this.isNocturnal = true;
 	}
 
     @Override

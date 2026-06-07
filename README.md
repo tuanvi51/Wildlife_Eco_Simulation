@@ -100,6 +100,12 @@ Dự án đã tích hợp nhiều cơ chế mô phỏng sinh thái phức tạp 
 *   **Inspect mọi entity chính**: Click vào animal, plant, rock, bush hoặc corpse để hiện info panel. Lake và terrain zone không được select/delete.
 *   **Delete trong info panel**: Panel có nút `Delete Entity` để xóa entity đang chọn. Tree hit-test đã được chỉnh để click vào tán hoặc thân cây đều nhận diện được.
 
+### 11. Day/Night render và tốc độ mô phỏng
+*   **Trời tối có overlay riêng**: Khi `World.isNight()` bước vào pha đêm, renderer phủ lớp tối xanh nhẹ lên world, có fade vào/ra để không bật tắt đột ngột.
+*   **HUD vẫn rõ**: Night overlay chỉ phủ phần world, sau đó HUD và info panel mới được vẽ nên không bị tối theo.
+*   **Tăng tốc mô phỏng**: Toolbar có các mức `1x`, `2x`, `4x`; tốc độ được áp dụng bằng cách nhân `deltaTime` trước khi đưa vào `SimulationEngine`.
+*   **Hunter combat ổn định hơn**: Hunter đang chase sẽ retarget đúng con gần nhất hợp lệ và chuyển thẳng sang `AttackState` khi mục tiêu đã vào range.
+
 ---
 
 ## III. CẤU TRÚC THƯ MỤC DỰ ÁN
@@ -209,3 +215,5 @@ Tạo thư mục `.vscode` ở root project của bạn và tạo 2 file cấu h
 *   **Delete Entity**: Khi đã chọn một entity hợp lệ, bấm nút `Delete Entity` trong info panel để xóa entity đó khỏi mô phỏng.
 *   **Toolbar (Top Center)**: Click chọn loại thực thể trên thanh công cụ, sau đó click chuột trái vào bản đồ để spawn thực thể đó. Click lại vào tool đang chọn để hủy chọn.
 *   **Spawn tools hiện có**: `Rabbit`, `Deer`, `Wolf`, `Elephant`, `Tiger`, `Hunter`, `Grass`, `Tree`, `Rock`, `Bush`.
+*   **Speed buttons**: Chọn `1x`, `2x`, hoặc `4x` trên toolbar để đổi tốc độ mô phỏng khi game đang chạy.
+*   `1`, `2`, `4`: Phím tắt đổi tốc độ mô phỏng tương ứng `1x`, `2x`, `4x`.

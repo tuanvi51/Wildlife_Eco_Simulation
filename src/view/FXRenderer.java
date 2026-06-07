@@ -36,6 +36,10 @@ public class FXRenderer {
     private static final Color ROCK_STROKE = Color.rgb(111, 118, 104);
     private static final Color DEFAULT_ANIMAL_COLOR = Color.WHITE;
     private static final Color CORPSE_COLOR = Color.rgb(105, 30, 30);
+    private static final double DAY_NIGHT_CYCLE_SECONDS = 90.0;
+    private static final double NIGHT_START_SECONDS = 60.0;
+    private static final double NIGHT_FADE_SECONDS = 6.0;
+    private static final double NIGHT_DARKNESS_ALPHA = 0.36;
 
     private final Canvas canvas;
     private final GraphicsContext gc;
@@ -271,11 +275,37 @@ public class FXRenderer {
 
         gc.restore();
 
+        drawNightOverlay(world);
+
         if (showDebug) drawDebugHud(world, camera);
         if (selectedEntity != null && !world.containsEntity(selectedEntity)) {
             selectedEntity = null;
         }
         drawSelectedEntityHud();
+    }
+
+    private void drawNightOverlay(World world) {
+        double alpha = getNightOverlayAlpha(world);
+        if (alpha <= 0) return;
+
+        gc.setFill(Color.rgb(4, 8, 18, alpha));
+        gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
+    }
+
+    private double getNightOverlayAlpha(World world) {
+        double timeInCycle = world.getElapsedTimeSeconds() % DAY_NIGHT_CYCLE_SECONDS;
+        if (timeInCycle < NIGHT_START_SECONDS - NIGHT_FADE_SECONDS) {
+            return 0;
+        }
+        if (timeInCycle < NIGHT_START_SECONDS) {
+            double progress = (timeInCycle - (NIGHT_START_SECONDS - NIGHT_FADE_SECONDS)) / NIGHT_FADE_SECONDS;
+            return NIGHT_DARKNESS_ALPHA * progress;
+        }
+        if (timeInCycle > DAY_NIGHT_CYCLE_SECONDS - NIGHT_FADE_SECONDS) {
+            double progress = (DAY_NIGHT_CYCLE_SECONDS - timeInCycle) / NIGHT_FADE_SECONDS;
+            return NIGHT_DARKNESS_ALPHA * Math.max(0, progress);
+        }
+        return world.isNight() ? NIGHT_DARKNESS_ALPHA : 0;
     }
 
     private void drawGrassBasePattern(World world) {

@@ -12,28 +12,29 @@ public class AggressiveStrategy extends BaseStrategy {
     public void apply(Animal animal, World world, double deltaTime) {
         if (animal == null || world == null || !animal.isAlive()) return;
 
-        // Bù trừ khóa nhu cầu
         if (animal.getHunger() <= animal.getMaxHunger() * 0.05 && "FOOD_CHAIN".equals(lockedChain)) lockedChain = "";
         if (animal.getThirst() <= animal.getMaxThirst() * 0.05 && "WATER_CHAIN".equals(lockedChain)) lockedChain = "";
-        if (animal.getEnergy() >= animal.getMaxEnergy() * 0.95 && "REST_CHAIN".equals(lockedChain)) lockedChain = "";
-        if (animal.getEnergy() <= 0 && !animal.isSurvivalEmergency()
-            && ("FOOD_CHAIN".equals(lockedChain) || "WATER_CHAIN".equals(lockedChain))) {
+
+        boolean isSleepPhase = (world.isNight() && !animal.isNocturnal()) || (!world.isNight() && animal.isNocturnal());
+        boolean isExhausted = animal.getStamina() < 50.0;
+        if (animal.getEnergy() >= animal.getMaxEnergy() * 0.95 && animal.getStamina() >= 95.0 && "REST_CHAIN".equals(lockedChain)) {
+            lockedChain = "";
+        }
+        if (!isSleepPhase && !isExhausted && "REST_CHAIN".equals(lockedChain)) {
             lockedChain = "";
         }
 
         UtilityAI.UtilityScore bestScore = UtilityAI.evaluateActions(animal, world, lockedChain);
-        
-        // CƠ CHẾ LIỀU LĨNH (Bold/Aggressive): Phớt lờ trốn chạy nếu sói/predator còn ở xa
-        if (bestScore.bestAction == UtilityAI.Action.FLEE_DANGER) {
+
+        boolean isFleeing = "FLEE_CHAIN".equals(lockedChain);
+        if (bestScore.bestAction == UtilityAI.Action.FLEE_DANGER && !isFleeing) {
             Optional<Carnivore> predatorOpt = world.findNearestVisiblePredator(animal.getPosition(), animal.getVisionRange());
             if (predatorOpt.isPresent()) {
                 double distance = animal.getPosition().distanceTo(predatorOpt.get().getPosition());
                 double immediateThreatRange = Math.max(45.0, animal.getBodyRadius() + predatorOpt.get().getBodyRadius() + 15.0);
                 if (distance > immediateThreatRange) {
-                    // Bỏ qua sợ hãi và tập trung kiếm ăn hoặc uống nước
                     double hungerRatio = animal.getHunger() / animal.getMaxHunger();
                     double thirstRatio = animal.getThirst() / animal.getMaxThirst();
-                    
                     if (thirstRatio > hungerRatio && thirstRatio >= 0.5) {
                         bestScore = new UtilityAI.UtilityScore(UtilityAI.Action.SEEK_WATER, 4000.0);
                     } else {
@@ -66,9 +67,9 @@ public class AggressiveStrategy extends BaseStrategy {
             case FLEE_DANGER:
                 lockedChain = "FLEE_CHAIN";
                 if (!isStateInChain(currentState, "FLEE_CHAIN")) {
-                    Optional<Carnivore> predatorOpt = world.findNearestVisiblePredator(animal.getPosition(), animal.getVisionRange());
-                    if (predatorOpt.isPresent()) {
-                        animal.changeState(new FleeState(predatorOpt.get()));
+                    entities.Entity threat = animal.getActiveThreat(world);
+                    if (threat != null && threat.isAlive()) {
+                        animal.changeState(new FleeState(threat));
                     }
                 }
                 break;

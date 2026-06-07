@@ -53,12 +53,16 @@ Map default la `2400 x 1350`, khop preset 16:9.
 private enum SpawnTool { RABBIT, DEER, WOLF, ELEPHANT, TIGER, HUNTER, GRASS, TREE, ROCK, BUSH }
 private HBox createSpawnToolbar()
 private void spawnSelectedEntity(double screenX, double screenY)
+private void setSimulationSpeed(double speed)
 ```
 
 *   Toolbar xuat hien o top center khi simulation chay.
 *   Click tool roi click map de spawn entity.
 *   `manualSpawnSequence` tao ID dang `manual-[type]-[sequence]`.
 *   Fish/lake/terrain khong nam trong spawn tool hien tai.
+*   Toolbar co nut `1x`, `2x`, `4x` de tang toc simulation runtime.
+*   Phim `1`, `2`, `4` cung doi speed tuong ung.
+*   `FXGameLoop` goi `simulationEngine.update(deltaTime * simulationSpeed)`.
 
 ---
 
@@ -82,6 +86,9 @@ public void zoomAt(double screenX, double screenY, double zoomFactor)
 *   Selection khong con chi la `selectedAnimal`; da doi sang `selectedEntity`.
 *   Animal, plant, rock, bush va corpse co highlight vang khi duoc chon.
 *   Lake va terrain zone khong nam trong selection/delete path.
+*   `drawNightOverlay(...)` phu lop toi xanh len world khi `World.isNight()`.
+*   Overlay co fade `6s` quanh moc vao/ra dem trong chu ky `90s`.
+*   HUD va info panel duoc ve sau overlay nen khong bi toi theo.
 
 ---
 
@@ -395,11 +402,27 @@ if (threat.isPresent() && threat.get() != target) {
 
 Predator khong con mu quang hoan toan khi dang san moi.
 
+### 26. `HumanHunterStrategy.java`
+
+**Truoc day**: Neu hunter dang `ChaseState`, strategy co the giu target cu va khong ep sang `AttackState` khi con gan nhat da vao tam ban.
+
+**Hien tai**:
+
+```java
+if (animal.edgeDistanceTo(targetPrey) <= animal.getAttackRange()) {
+    animal.changeState(new AttackState(targetPrey));
+} else if (!(currentState instanceof ChaseState) || currentTarget != targetPrey) {
+    animal.changeState(new ChaseState(targetPrey));
+}
+```
+
+Hunter retarget con gan nhat hop le, van giu strength check, va tan cong ngay khi da vao range.
+
 ---
 
 ## IX. Health recovery
 
-### 26. `Animal.update(...)`
+### 27. `Animal.update(...)`
 
 **Truoc day**: `Entity.heal(...)` co san nhung khong duoc goi.
 

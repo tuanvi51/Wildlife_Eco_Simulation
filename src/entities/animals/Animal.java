@@ -34,6 +34,7 @@ public abstract class Animal extends Entity {
     protected double visionRange = GameConfig.DEFAULT_VISION_RANGE;
     protected double attackRange = GameConfig.DEFAULT_ATTACK_RANGE;
     protected double attackSpeed = 1.5, damage = 20.0;
+    protected double attackCooldown = 0.0;
 
     protected SurvivalStrategy strategy;
     protected SurvivalStrategy defaultStrategy;
@@ -59,12 +60,17 @@ public abstract class Animal extends Entity {
     // HỆ THỐNG TRAITS (ĐẶC ĐIỂM SINH HỌC)
     // ==========================================
     protected boolean isFearless = false; // Bật cờ này cho Voi, Tê giác, Hổ...
+    protected boolean isNocturnal = false;
     protected Entity lastAttacker;
+    protected Animal matePartner;
 
     // Tự động nhận diện thú ăn thịt mà không cần instanceof lặp lại
     public boolean isPredator() { return this instanceof Carnivore; }
     public boolean isFearless() { return isFearless; }
+    public boolean isNocturnal() { return isNocturnal; }
     public void setFearless(boolean fearless) { this.isFearless = fearless; }
+    public Animal getMatePartner() { return matePartner; }
+    public void setMatePartner(Animal partner) { this.matePartner = partner; }
     public Entity getLastAttacker() { return lastAttacker; }
     public void clearLastAttacker() { this.lastAttacker = null; }
     public void rememberAttacker(Entity attacker) {
@@ -130,6 +136,7 @@ public abstract class Animal extends Entity {
     public boolean needsFood() { return getHunger() >= maxHunger * GameConfig.HUNGER_ALERT_LEVEL; }
     public boolean needsWater() { return getThirst() >= maxThirst * GameConfig.THIRST_ALERT_LEVEL; }
     public double getVisionRange() { return visionRange; }
+    public double getBaseVisionRange() { return baseVisionRange; }
 
     public double getIndividualHunger() { return hunger; }
     public double getIndividualThirst() { return thirst; }
@@ -552,6 +559,7 @@ public abstract class Animal extends Entity {
             energy = Math.max(0, energy - deltaTime * GameConfig.ENERGY_DECAY_RATE);
             if (stamina < maxStamina) stamina += deltaTime * 2.0;
             if (breedingCooldown > 0) breedingCooldown = Math.max(0, breedingCooldown - deltaTime);
+            if (attackCooldown > 0) attackCooldown = Math.max(0, attackCooldown - deltaTime);
 
             if (hunger > maxHunger * 0.95 || thirst > maxThirst * 0.95) takeDamage(deltaTime * 0.5);
             if (health < maxHealth
@@ -867,6 +875,8 @@ public abstract class Animal extends Entity {
     public void setAnimationState(AnimalState state) { this.setState(state); }
     public double getAttackRange() { return attackRange; }
     public double getAttackSpeed() { return attackSpeed; }
+    public double getAttackCooldown() { return attackCooldown; }
+    public void setAttackCooldown(double cooldown) { this.attackCooldown = Math.max(0, cooldown); }
     public double getAttackDamage() {
         if (!alive || damage <= 0) return 0;
         return damage;
@@ -941,6 +951,64 @@ public abstract class Animal extends Entity {
     public boolean detectsPredator(World world) {
         if (world == null || this.isPredator() || this.isFearless()) return false;
         return world.findNearestVisiblePredator(this.position, this.visionRange).isPresent();
+    }
+
+    public boolean detectsPredatorWithinDangerRange(World world) {
+        if (world == null || this.isPredator() || this.isFearless()) return false;
+        Optional<Carnivore> predatorOpt = world.findNearestVisiblePredator(this.position, this.visionRange);
+        if (predatorOpt.isPresent()) {
+            double distance = this.position.distanceTo(predatorOpt.get().getPosition());
+            double hungerRatio = this.hunger / this.maxHunger;
+            double recklessnessMultiplier = 1.0 - (hungerRatio * 0.7);
+            double dangerThreshold = this.visionRange * 0.55 * recklessnessMultiplier;
+            return distance <= dangerThreshold;
+        }
+        return false;
+    }
+
+    public Entity getActiveThreat(World world) {
+        if (!alive || world == null) return null;
+        if (lastAttacker != null && lastAttacker.isAlive()) return lastAttacker;
+
+        Animal chasing = getChasingOrAttackingPredator(world);
+        if (chasing != null && chasing.isAlive()) return chasing;
+
+        if (isFearless()) return null;
+
+        if (isPredator()) {
+            Optional<Animal> threat = world.findNearestVisibleThreatFor(this);
+            return threat.orElse(null);
+        }
+
+        Optional<Carnivore> predatorOpt = world.findNearestVisiblePredator(this.position, this.visionRange);
+        if (predatorOpt.isPresent()) {
+            Carnivore predator = predatorOpt.get();
+            double distance = this.position.distanceTo(predator.getPosition());
+            double hungerRatio = this.hunger / this.maxHunger;
+            double recklessnessMultiplier = 1.0 - (hungerRatio * 0.7);
+            double dangerThreshold = this.visionRange * 0.55 * recklessnessMultiplier;
+            if (distance <= dangerThreshold) return predator;
+        }
+        return null;
+    }
+
+    public boolean isUnderAttackOrThreatened(World world) {
+        return getActiveThreat(world) != null;
+    }
+
+    public Animal getChasingOrAttackingPredator(World world) {
+        if (world == null || !alive) return null;
+        for (Animal other : world.getAnimals()) {
+            if (other == this || !other.isAlive()) continue;
+            State otherState = other.getCurrentState();
+            if (otherState instanceof ChaseState && ((ChaseState) otherState).getTarget() == this) {
+                return other;
+            }
+            if (otherState instanceof AttackState && ((AttackState) otherState).getTarget() == this) {
+                return other;
+            }
+        }
+        return null;
     }
 
     public Carnivore getNearestPredator(World world) {

@@ -37,8 +37,9 @@ public class DrinkingState implements State {
             return;
         }
 
-        if (animal.detectsPredator(world)) {
-            animal.changeState(new FleeState(animal.getNearestPredator(world)));
+        entities.Entity threat = animal.getActiveThreat(world);
+        if (threat != null && threat.isAlive()) {
+            animal.changeState(new FleeState(threat));
             return;
         }
 

@@ -20,8 +20,8 @@ public class HunterStrategy extends BaseStrategy {
 
         State currentState = animal.getCurrentState();
 
-        // Nếu đang kiệt sức nghỉ thì để BaseStrategy xử lý hồi phục, không ép combat.
-        if (currentState instanceof RestState) {
+        // Nếu đang kiệt sức nghỉ hoặc đang tìm/uống nước thì để BaseStrategy xử lý nhu cầu, không ép combat.
+        if (currentState instanceof RestState || isStateInChain(currentState, "WATER_CHAIN")) {
             super.apply(animal, world, deltaTime);
             return;
         }
@@ -60,20 +60,22 @@ public class HunterStrategy extends BaseStrategy {
             }
         }
 
-        // [RETALIATION]
-        // Phản công bất kỳ kẻ tấn công nào trong tầm nhìn (cả ăn thịt, ăn cỏ lẫn thợ săn)
-        if (animal.getLastAttacker() instanceof Animal) {
-            Animal attacker = (Animal) animal.getLastAttacker();
+        Animal attacker = animal.getLastAttacker() instanceof Animal
+            ? (Animal) animal.getLastAttacker()
+            : animal.getChasingOrAttackingPredator(world);
+        if (attacker != null) {
             double distance = animal.getPosition().distanceTo(attacker.getPosition());
 
             if (attacker.isAlive() && distance <= animal.getVisionRange()) {
-                if (!(currentState instanceof ChaseState) && !(currentState instanceof AttackState)) {
-                    animal.changeState(new ChaseState(attacker));
+                if (animal.getPackCombatStrength(world) >= attacker.getPackCombatStrength(world)) {
+                    if (!(currentState instanceof ChaseState) && !(currentState instanceof AttackState)) {
+                        animal.changeState(new ChaseState(attacker));
+                    }
+                    return;
                 }
-                return;
             }
 
-            animal.clearLastAttacker();
+            if (animal.getLastAttacker() != null) animal.clearLastAttacker();
         }
 
         super.apply(animal, world, deltaTime);

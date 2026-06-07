@@ -34,7 +34,7 @@ public class AmbushStrategy extends BaseStrategy {
                     if (distance <= animal.getAttackRange() * 3.0) {
                         State currentState = animal.getCurrentState();
 
-                        if (currentState instanceof RestState) {
+                        if (currentState instanceof RestState || isStateInChain(currentState, "WATER_CHAIN")) {
                             super.apply(animal, world, deltaTime);
                             return;
                         }
@@ -56,21 +56,23 @@ public class AmbushStrategy extends BaseStrategy {
             }
         }
 
-        // [RETALIATION]
-        // Phản công bất kỳ kẻ tấn công nào trong tầm nhìn (cả ăn thịt, ăn cỏ lẫn thợ săn)
         State currentState = animal.getCurrentState();
-        if (animal.getLastAttacker() instanceof Animal && !(currentState instanceof RestState)) {
-            Animal attacker = (Animal) animal.getLastAttacker();
+        Animal attacker = animal.getLastAttacker() instanceof Animal
+            ? (Animal) animal.getLastAttacker()
+            : animal.getChasingOrAttackingPredator(world);
+        if (attacker != null && !(currentState instanceof RestState)) {
             double distance = animal.getPosition().distanceTo(attacker.getPosition());
 
             if (attacker.isAlive() && distance <= animal.getVisionRange()) {
-                if (!(currentState instanceof ChaseState) && !(currentState instanceof AttackState)) {
-                    animal.changeState(new ChaseState(attacker));
+                if (animal.getPackCombatStrength(world) >= attacker.getPackCombatStrength(world)) {
+                    if (!(currentState instanceof ChaseState) && !(currentState instanceof AttackState)) {
+                        animal.changeState(new ChaseState(attacker));
+                    }
+                    return;
                 }
-                return;
             }
 
-            animal.clearLastAttacker();
+            if (animal.getLastAttacker() != null) animal.clearLastAttacker();
         }
 
         super.apply(animal, world, deltaTime);

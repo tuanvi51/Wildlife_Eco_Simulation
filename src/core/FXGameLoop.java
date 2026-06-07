@@ -54,6 +54,8 @@ public class FXGameLoop extends Application {
     private SpawnTool selectedSpawnTool;
     private HBox spawnToolbar;
     private Label spawnToolLabel;
+    private Label speedLabel;
+    private double simulationSpeed = 1.0;
     private int manualSpawnSequence;
 
     private double lastMouseX, lastMouseY;
@@ -90,6 +92,18 @@ public class FXGameLoop extends Application {
             switch (e.getCode()) {
                 case D:
                     renderer.toggleDebug();
+                    break;
+                case DIGIT1:
+                case NUMPAD1:
+                    setSimulationSpeed(1.0);
+                    break;
+                case DIGIT2:
+                case NUMPAD2:
+                    setSimulationSpeed(2.0);
+                    break;
+                case DIGIT4:
+                case NUMPAD4:
+                    setSimulationSpeed(4.0);
                     break;
                 case R:
                     showMenu();
@@ -180,7 +194,7 @@ public class FXGameLoop extends Application {
                 if (deltaTime > 0.05)
                     deltaTime = 0.05;
 
-                simulationEngine.update(deltaTime);
+                simulationEngine.update(deltaTime * simulationSpeed);
                 renderer.renderWorld(world, camera);
             }
 
@@ -410,6 +424,7 @@ public class FXGameLoop extends Application {
         new WorldSpawner(world).populateWorld(config);
         renderer.setSelectedAnimal(null);
         simulationRunning = true;
+        setSimulationSpeed(1.0);
         selectedSpawnTool = null;
         spawnToolbar = createSpawnToolbar();
         root.getChildren().setAll(canvas, spawnToolbar);
@@ -437,12 +452,61 @@ public class FXGameLoop extends Application {
             toolbar.getChildren().add(button);
         }
 
+        Label speedTitle = new Label("Speed");
+        speedTitle.setStyle("-fx-text-fill: #d9e8d2; -fx-font-size: 12px; -fx-padding: 8 0 0 12;");
+        toolbar.getChildren().add(speedTitle);
+
+        double[] speeds = {1.0, 2.0, 4.0};
+        for (double speed : speeds) {
+            Button button = new Button(formatSpeed(speed));
+            button.setMinSize(42, 34);
+            button.setFocusTraversable(false);
+            button.setUserData(Double.valueOf(speed));
+            button.setStyle(speedButtonStyle(speed == simulationSpeed));
+            button.setOnAction(e -> setSimulationSpeed(speed));
+            toolbar.getChildren().add(button);
+        }
+
+        speedLabel = new Label();
+        speedLabel.setStyle("-fx-text-fill: white; -fx-font-size: 12px; -fx-padding: 8 0 0 0;");
+        toolbar.getChildren().add(speedLabel);
+
         spawnToolLabel = new Label();
         spawnToolLabel.setStyle("-fx-text-fill: white; -fx-font-size: 12px; -fx-padding: 8 0 0 8;");
         toolbar.getChildren().add(spawnToolLabel);
         StackPane.setAlignment(toolbar, Pos.TOP_CENTER);
         updateSpawnToolLabel();
         return toolbar;
+    }
+
+    private void setSimulationSpeed(double speed) {
+        simulationSpeed = Math.max(1.0, Math.min(4.0, speed));
+        updateSpeedControls();
+    }
+
+    private String formatSpeed(double speed) {
+        return String.format("%.0fx", speed);
+    }
+
+    private String speedButtonStyle(boolean selected) {
+        String base = "-fx-font-size: 11px; -fx-font-weight: bold;";
+        if (!selected) {
+            return base + " -fx-background-color: #d4d9e3; -fx-text-fill: #182033;";
+        }
+        return base + " -fx-background-color: #7fc8ff; -fx-text-fill: #08131f;";
+    }
+
+    private void updateSpeedControls() {
+        if (speedLabel != null) {
+            speedLabel.setText(formatSpeed(simulationSpeed));
+        }
+        if (spawnToolbar == null) return;
+        for (javafx.scene.Node node : spawnToolbar.getChildren()) {
+            if (node instanceof Button && node.getUserData() instanceof Double) {
+                double speed = ((Double) node.getUserData()).doubleValue();
+                node.setStyle(speedButtonStyle(speed == simulationSpeed));
+            }
+        }
     }
 
     private void updateSpawnToolLabel() {

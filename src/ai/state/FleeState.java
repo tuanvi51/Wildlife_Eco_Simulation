@@ -29,10 +29,12 @@ public class FleeState implements State {
             return;
         }
 
-        // [FIXED] Giảm vùng cắt đuôi: Chạy thoát ra khỏi 80% tầm nhìn là chúng cảm thấy an toàn
-        // (Thay vì phải chạy xa tới 1.5 lần tầm nhìn như lúc trước)
-        double safeDistance = animal.getVisionRange() * 1.45;
-        if (!predator.isAlive() || animal.getPosition().distanceTo(predator.getPosition()) > safeDistance) {
+        double hungerRatio = animal.getHunger() / animal.getMaxHunger();
+        double recklessnessMultiplier = 1.0 - (hungerRatio * 0.7);
+        double safeDistance = animal.getBaseVisionRange() * 1.3 * recklessnessMultiplier;
+        double exitDistance = safeDistance * 1.25;
+
+        if (!predator.isAlive() || animal.getPosition().distanceTo(predator.getPosition()) > exitDistance) {
             animal.changeState(new WanderState());
             return;
         }
@@ -41,7 +43,7 @@ public class FleeState implements State {
             Vector2 refuge = world == null
                 || animal.getMovementType() != Animal.MovementType.TERRESTRIAL
                 ? null
-                : world.findBestForestRefuge(animal, predator.getPosition(), animal.getVisionRange() * 1.25).orElse(null);
+                : world.findBestForestRefuge(animal, predator.getPosition(), animal.getBaseVisionRange() * 1.25).orElse(null);
             if (refuge != null) {
                 animal.moveToward(refuge, world, deltaTime);
                 animal.setAnimationState(AnimalState.FLEEING);
@@ -58,7 +60,7 @@ public class FleeState implements State {
         // Hết stamina nhưng predator vẫn gần thì vẫn giữ FLEEING.
         // Nếu chuyển RestState ở đây, rabbit/deer sẽ nằm im cho wolf cắn chết.
         if (animal.getStamina() <= 0 &&
-            (!predator.isAlive() || animal.getPosition().distanceTo(predator.getPosition()) > safeDistance)) {
+            (!predator.isAlive() || animal.getPosition().distanceTo(predator.getPosition()) > exitDistance)) {
             animal.changeState(new RestState());
         }
     }
