@@ -10,6 +10,15 @@ import geometry.OrganicShapeFactory;
 import geometry.PolygonShape;
 import geometry.Vector2;
 import simulation.InteractionSystem;
+import simulation.PopulationConfig;
+import simulation.SaveLoadManager;
+import simulation.Clock;
+import simulation.PopulationConfig;
+import simulation.SaveLoadManager;  
+
+import simulation.PlantSeeder;
+import simulation.ObstacleManager;
+import simulation.InputHandler;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -34,6 +43,14 @@ import javax.swing.Timer;
 
 public class EcoMapDemo {
     public static void main(String[] args) {
+        SaveLoadManager saveLoadManager = new SaveLoadManager();
+
+        PopulationConfig config = saveLoadManager.loadConfig("savegame.json");
+        
+        Clock clock = new Clock(500);
+
+        saveLoadManager.saveConfig(config, "savegame.json");
+
         SwingUtilities.invokeLater(new Runnable() {
             @Override
             public void run() {
@@ -78,6 +95,12 @@ public class EcoMapDemo {
             Vector2 wolfPosition = findLandPositionNear(random, deerPosition, 140, 165);
             world.addAnimal(new Deer("deer-1", deerPosition));
             world.addAnimal(new Wolf("wolf-1", wolfPosition));
+
+            PlantSeeder seeder = new PlantSeeder(world);
+            ObstacleManager obstacleManager = new ObstacleManager(world);
+            InputHandler inputHandler = new InputHandler(seeder, obstacleManager);
+
+            this.addMouseListener(inputHandler);
 
             lastFrameTime = System.nanoTime();
             Timer timer = new Timer(16, event -> {
@@ -228,18 +251,23 @@ public class EcoMapDemo {
             }
         }
 
-        private void drawPlants(Graphics2D g) {
+       private void drawPlants(Graphics2D g) {
             for (Plant plant : world.getPlants()) {
                 if (!plant.isAlive()) {
                     continue;
                 }
 
+                if (plant instanceof entities.plants.Tree) {
+                    drawTree(g, plant.getPosition().getX(), plant.getPosition().getY());
+                    continue; 
+                }
+                
                 Vector2 position = plant.getPosition();
                 double growthRatio = plant.getGrowth() / plant.getMaxGrowth();
                 double diameter = plant.getSize() + growthRatio * plant.getSize();
 
                 g.setColor(new Color(22, 70, 30, 70));
-                g.fill(new Ellipse2D.Double(
+                g.fill(new java.awt.geom.Ellipse2D.Double(
                         position.getX() - diameter / 2.0 + 2,
                         position.getY() - diameter / 2.0 + 4,
                         diameter,
@@ -247,7 +275,7 @@ public class EcoMapDemo {
                 ));
 
                 g.setColor(new Color(95, 178, 71));
-                g.fill(new Ellipse2D.Double(
+                g.fill(new java.awt.geom.Ellipse2D.Double(
                         position.getX() - diameter / 2.0,
                         position.getY() - diameter / 2.0,
                         diameter,
