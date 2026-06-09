@@ -31,12 +31,29 @@ public class Vector2 {
         return new Vector2(x * factor, y * factor);
     }
 
+    public Vector2 limit(double max) {
+        double len = length();
+        if (len <= 0 || len <= max) {
+            return this;
+        }
+        return scale(max / len);
+    }
+
+    public Vector2 perpendicular() {
+        return new Vector2(-y, x);
+    }
+
     public double length() {
         return Math.sqrt(x * x + y * y);
     }
 
     public double distanceTo(Vector2 other) {
-        return subtract(other).length();
+        if (other == null) {
+            return Double.MAX_VALUE;
+        }
+        double dx = x - other.x;
+        double dy = y - other.y;
+        return Math.sqrt(dx * dx + dy * dy);
     }
 
     public Vector2 normalize() {
