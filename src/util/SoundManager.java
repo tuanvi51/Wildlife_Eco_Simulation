@@ -95,7 +95,7 @@ public class SoundManager {
             if (bgMusicPlayer != null) {
                 bgMusicPlayer.dispose();
             }
-            URL bgmURL = SoundManager.class.getResource("/sounds/ambient_forest.mp3");
+            URL bgmURL = SoundManager.class.getResource("/sounds/ambient_forest.m4a");
             if (bgmURL != null) {
                 Media media = new Media(bgmURL.toString());
                 bgMusicPlayer = new MediaPlayer(media);
@@ -111,7 +111,7 @@ public class SoundManager {
                     });
                 });
             } else {
-                System.err.println("Could not find ambient_forest.mp3");
+                System.err.println("Could not find ambient_forest.m4a");
             }
         } catch (Exception e) {
             System.err.println("Error initializing BGM: " + e.getMessage());
@@ -123,7 +123,7 @@ public class SoundManager {
             if (bgWaterPlayer != null) {
                 bgWaterPlayer.dispose();
             }
-            URL waterURL = SoundManager.class.getResource("/sounds/ambient_water.mp3");
+            URL waterURL = SoundManager.class.getResource("/sounds/ambient_water.m4a");
             if (waterURL != null) {
                 Media media = new Media(waterURL.toString());
                 bgWaterPlayer = new MediaPlayer(media);
