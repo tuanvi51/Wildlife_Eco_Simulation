@@ -59,7 +59,7 @@ public class EcoMapDemo {
             setBackground(new Color(82, 132, 68));
 
             world = new World(1000, 700);
-            interactionSystem = new InteractionSystem(28, 8, 8);
+            interactionSystem = new InteractionSystem();
 
             Random random = new Random();
             PolygonShape lakeShape = OrganicShapeFactory.createBlob(
