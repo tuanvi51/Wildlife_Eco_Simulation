@@ -14,10 +14,10 @@ mkdir -p bin
 
 find src -name '*.java' | sort > sources.txt
 javac --module-path "$JAVAFX_LIB" \
-  --add-modules javafx.controls,javafx.fxml,javafx.graphics \
+  --add-modules javafx.controls,javafx.fxml,javafx.graphics,javafx.media \
   -d bin @sources.txt
 
 exec java --enable-native-access=javafx.graphics \
   --module-path "$JAVAFX_LIB" \
-  --add-modules javafx.controls,javafx.fxml,javafx.graphics \
+  --add-modules javafx.controls,javafx.fxml,javafx.graphics,javafx.media \
   -cp bin core.FXGameLoop
