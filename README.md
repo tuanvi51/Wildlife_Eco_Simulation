@@ -105,15 +105,10 @@ chmod +x run_macos.sh
 Chạy các lệnh sau từ thư mục gốc project. `javafx.media` là bắt buộc vì project có `SoundManager`.
 
 ```powershell
-javac --% --module-path D:/sv_it/kiencode/oop/javafx-sdk-25.0.3/lib --add-modules javafx.controls,javafx.fxml,javafx.graphics,javafx.media -d bin @sources.txt
+javac --% --module-path "path_to_your_javafx_sdk/lib" --add-modules javafx.controls,javafx.fxml,javafx.graphics,javafx.media -d bin @sources.txt
+
+java --enable-native-access=javafx.graphics --module-path "path_to_your_javafx_sdk/lib" --add-modules javafx.controls,javafx.fxml,javafx.graphics,javafx.media -cp bin core.FXGameLoop
 ```
-
-```powershell
-java --enable-native-access=javafx.graphics --module-path "D:/sv_it/kiencode/oop/javafx-sdk-25.0.3/lib" --add-modules javafx.controls,javafx.fxml,javafx.graphics,javafx.media -cp bin core.FXGameLoop
-```
-
-Tài nguyên trong `src/images` và `src/sounds` được loader tự fallback khi chạy bằng `-cp bin`, nên không cần copy thủ công vào `bin`.
-
 ---
 
 ## 🎮 Các Phím Điều Khiển Trong Trò Chơi
