@@ -2,7 +2,7 @@
 set -euo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
-JAVAFX_LIB="${JAVAFX_LIB:-/Users/hoangson/SDKs/javafx-sdk-25.0.3/lib}"
+JAVAFX_LIB="${JAVAFX_LIB:path_to_your_javafx_sdk/lib}"
 
 cd "$PROJECT_DIR"
 
