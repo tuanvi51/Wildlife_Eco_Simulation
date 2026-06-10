@@ -7,6 +7,7 @@ import java.util.List;
 public class PolygonShape {
     private final List<Vector2> points;
     private final Bounds bounds;
+    private final Vector2 center;
 
     public PolygonShape(List<Vector2> points) {
         if (points == null || points.size() < 3) {
@@ -14,6 +15,7 @@ public class PolygonShape {
         }
         this.points = Collections.unmodifiableList(new ArrayList<Vector2>(points));
         this.bounds = calculateBounds(this.points);
+        this.center = calculateCenter(this.points);
     }
 
     public List<Vector2> getPoints() {
@@ -25,6 +27,10 @@ public class PolygonShape {
     }
 
     public Vector2 getCenter() {
+        return center;
+    }
+
+    private Vector2 calculateCenter(List<Vector2> points) {
         double totalX = 0;
         double totalY = 0;
         for (Vector2 point : points) {
