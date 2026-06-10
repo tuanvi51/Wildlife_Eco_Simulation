@@ -32,7 +32,10 @@ public class FleeState implements State {
         double hungerRatio = animal.getHunger() / animal.getMaxHunger();
         double recklessnessMultiplier = 1.0 - (hungerRatio * 0.7);
         double safeDistance = animal.getBaseVisionRange() * 1.3 * recklessnessMultiplier;
-        double exitDistance = safeDistance * 1.25;
+        double exitDistance = Math.max(
+            safeDistance * 1.25,
+            animal.getVisionRange() * 1.25
+        );
 
         if (!predator.isAlive() || animal.getPosition().distanceTo(predator.getPosition()) > exitDistance) {
             animal.changeState(new WanderState());
