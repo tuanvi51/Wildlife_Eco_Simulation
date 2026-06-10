@@ -97,7 +97,7 @@ Bạn có thể tự động dọn dẹp, biên dịch, copy tài nguyên âm th
 
 ```bash
 chmod +x run_macos.sh
-./run_macos.sh
+JAVAFX_LIB="path/to/javafx-sdk-25.0.3/lib" ./run_macos.sh
 ```
 
 ## 🚀 Hướng Dẫn Biên Dịch & Khởi Chạy Bằng Terminal (Windows/PowerShell)
