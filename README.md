@@ -96,8 +96,9 @@ src/
 Bạn có thể tự động dọn dẹp, biên dịch, copy tài nguyên âm thanh/hình ảnh và khởi chạy ứng dụng trực tiếp bằng tập lệnh Bash đi kèm:
 
 ```bash
+cd path/to/OOP_Wildlife_Eco_Simulation-main
 chmod +x run_macos.sh
-JAVAFX_LIB="path/to/javafx-sdk-25.0.3/lib" ./run_macos.sh
+JAVAFX_LIB="/path/to/SDKs/javafx-sdk-25.0.3/lib" ./run_macos.sh
 ```
 
 ## 🚀 Hướng Dẫn Biên Dịch & Khởi Chạy Bằng Terminal (Windows/PowerShell)
