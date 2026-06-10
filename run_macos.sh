@@ -1,10 +1,16 @@
 #!/usr/bin/env zsh
 set -euo pipefail
 
-PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
-JAVAFX_LIB="${JAVAFX_LIB:path_to_your_javafx_sdk/lib}"
+if [[ -z "${JAVAFX_LIB:-}" ]]; then
+  echo "Lỗi: Chưa cung cấp đường dẫn đến thư viện JavaFX."
+  echo "Cách sử dụng hợp lệ: JAVAFX_LIB=\"path/to/javafx-sdk-25.0.3/lib\" ./run_macos.sh"
+  exit 1
+fi
 
+PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$PROJECT_DIR"
+
+mkdir -p bin
 
 find src -name '*.java' | sort > sources.txt
 javac --module-path "$JAVAFX_LIB" \
