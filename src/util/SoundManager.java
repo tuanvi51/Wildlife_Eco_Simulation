@@ -3,7 +3,10 @@ package util;
 import javafx.scene.media.AudioClip;
 import javafx.scene.media.Media;
 import javafx.scene.media.MediaPlayer;
+import java.net.MalformedURLException;
 import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import entities.animals.Animal;
@@ -95,7 +98,7 @@ public class SoundManager {
             if (bgMusicPlayer != null) {
                 bgMusicPlayer.dispose();
             }
-            URL bgmURL = SoundManager.class.getResource("/sounds/ambient_forest.m4a");
+            URL bgmURL = findResource("/sounds/ambient_forest.m4a");
             if (bgmURL != null) {
                 Media media = new Media(bgmURL.toString());
                 bgMusicPlayer = new MediaPlayer(media);
@@ -123,7 +126,7 @@ public class SoundManager {
             if (bgWaterPlayer != null) {
                 bgWaterPlayer.dispose();
             }
-            URL waterURL = SoundManager.class.getResource("/sounds/ambient_water.m4a");
+            URL waterURL = findResource("/sounds/ambient_water.m4a");
             if (waterURL != null) {
                 Media media = new Media(waterURL.toString());
                 bgWaterPlayer = new MediaPlayer(media);
@@ -146,7 +149,7 @@ public class SoundManager {
 
     private static void loadSFX(SoundType type, String resourcePath) {
         try {
-            URL resource = SoundManager.class.getResource(resourcePath);
+            URL resource = findResource(resourcePath);
             if (resource == null) {
                 System.err.println("Failed to find sound resource: " + resourcePath);
                 return;
@@ -156,6 +159,22 @@ public class SoundManager {
         } catch (Exception e) {
             System.err.println("Error loading sound " + type + " from " + resourcePath + ": " + e.getMessage());
         }
+    }
+
+    private static URL findResource(String resourcePath) {
+        URL resource = SoundManager.class.getResource(resourcePath);
+        if (resource != null) return resource;
+
+        String normalizedPath = resourcePath.startsWith("/") ? resourcePath.substring(1) : resourcePath;
+        Path sourcePath = Path.of("src", normalizedPath);
+        if (Files.exists(sourcePath)) {
+            try {
+                return sourcePath.toUri().toURL();
+            } catch (MalformedURLException e) {
+                System.err.println("Invalid sound file path: " + sourcePath + " (" + e.getMessage() + ")");
+            }
+        }
+        return null;
     }
 
     public static void playBGM() {

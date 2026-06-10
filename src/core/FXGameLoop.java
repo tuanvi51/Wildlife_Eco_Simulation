@@ -357,9 +357,10 @@ public class FXGameLoop extends Application {
 
     private javafx.scene.image.ImageView createMenuBanner() {
         try {
-            java.io.InputStream stream = FXGameLoop.class.getResourceAsStream("/images/menu_banner.png");
+            java.io.InputStream stream = FXRenderer.openResourceStream("/images/menu_banner.png");
             if (stream != null) {
                 javafx.scene.image.Image bannerImg = new javafx.scene.image.Image(stream);
+                stream.close();
                 javafx.scene.image.ImageView bannerView = new javafx.scene.image.ImageView(bannerImg);
                 bannerView.setViewport(new javafx.geometry.Rectangle2D(0, 262, 1024, 500));
                 bannerView.setFitWidth(360);

@@ -16,6 +16,9 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import world.World;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -89,17 +92,34 @@ public class FXRenderer {
 
     private void loadSpriteSheet(Class<? extends Animal> clazz, String path) {
         try {
-            java.io.InputStream stream = FXRenderer.class.getResourceAsStream(path);
+            InputStream stream = openResourceStream(path);
             if (stream != null) {
                 javafx.scene.image.Image rawImg = new javafx.scene.image.Image(stream);
                 javafx.scene.image.Image transparentImg = makeColorTransparent(rawImg, Color.WHITE);
                 spriteSheets.put(clazz, transparentImg);
+                stream.close();
             } else {
                 System.err.println("Could not find sprite sheet resource: " + path);
             }
         } catch (Exception e) {
             System.err.println("Error loading sprite sheet for " + clazz.getSimpleName() + ": " + e.getMessage());
         }
+    }
+
+    public static InputStream openResourceStream(String path) {
+        InputStream stream = FXRenderer.class.getResourceAsStream(path);
+        if (stream != null) return stream;
+
+        String normalizedPath = path.startsWith("/") ? path.substring(1) : path;
+        Path sourcePath = Path.of("src", normalizedPath);
+        if (Files.exists(sourcePath)) {
+            try {
+                return Files.newInputStream(sourcePath);
+            } catch (Exception e) {
+                System.err.println("Error opening resource file " + sourcePath + ": " + e.getMessage());
+            }
+        }
+        return null;
     }
 
     private javafx.scene.image.Image makeColorTransparent(javafx.scene.image.Image inputImage, Color colorToRemove) {
