@@ -65,7 +65,9 @@ public abstract class Plant extends Entity implements Eatable {
             } else {
                 spawnChance = 0.0018;
             }
-            if (world.isDrought()) {
+            if (world.isAbundant()) {
+                spawnChance *= 1.75; // Tăng sinh sản khi tài nguyên dồi dào
+            } else if (world.isDrought()) {
                 spawnChance *= 0.25; // Giảm sinh sản 4 lần khi hạn hán
             }
 

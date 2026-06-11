@@ -85,12 +85,13 @@ public class World {
 
     public enum Season {
         NORMAL,
-        BREEDING,
+        ABUNDANT,
         DROUGHT
     }
 
     private Season currentSeason;
     public Season getCurrentSeason() { return currentSeason; }
+    public boolean isAbundant() { return currentSeason == Season.ABUNDANT; }
     public boolean isDrought() { return currentSeason == Season.DROUGHT; }
     public boolean isNight() {
         double timeInCycle = elapsedTimeSeconds % 90.0;
@@ -118,7 +119,7 @@ public class World {
         if (cycleTime < 60.0) {
             currentSeason = Season.NORMAL;
         } else if (cycleTime < 120.0) {
-            currentSeason = Season.BREEDING;
+            currentSeason = Season.ABUNDANT;
         } else {
             currentSeason = Season.DROUGHT;
         }
