@@ -5,7 +5,6 @@ import config.GameConfig;
 
 public class SimulationEngine {
     private final World world;
-    private final InteractionSystem interactionSystem;
 
     // Fixed Physics Timestep: 60 FPS
     private static final double TIME_STEP = GameConfig.TIME_STEP;
@@ -14,7 +13,6 @@ public class SimulationEngine {
     public SimulationEngine(World world) {
         if (world == null) throw new IllegalArgumentException("World must not be null");
         this.world = world;
-        this.interactionSystem = new InteractionSystem();
     }
 
     public void update(double deltaTime) {
@@ -30,7 +28,6 @@ public class SimulationEngine {
         // Fixed Timestep Loop: Ensures deterministic physics and AI
         while (accumulator >= TIME_STEP) {
             world.update(TIME_STEP);
-            interactionSystem.update(world, TIME_STEP);
             accumulator -= TIME_STEP;
         }
     }

@@ -1,7 +1,0 @@
-{
-  "initialWolves": 5,
-  "initialDeer": 20,
-  "initialGrass": 50,
-  "wolfMaxHealth": 100.0,
-  "deerMaxHealth": 100.0
-}

@@ -58,7 +58,6 @@ src/geometry/GeometryUtils.java
 src/geometry/OrganicShapeFactory.java
 src/geometry/PolygonShape.java
 src/geometry/Vector2.java
-src/simulation/InteractionSystem.java
 src/simulation/SimulationEngine.java
 src/simulation/SpatialHashGrid.java
 src/util/GameLogger.java
